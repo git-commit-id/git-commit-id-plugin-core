@@ -1728,6 +1728,69 @@ public class GitCommitIdPluginIntegrationTest {
     assertPropertyPresentAndEqual(properties, "git.commit.id.abbrev", "945bfe6");
   }
 
+  static Stream<Arguments> linkedWorktreeLayouts() {
+    return Stream.of(
+        // the main checkout `.git` lives in a regular repository: `<sandbox>/.git/worktrees/linked-worktree`
+        Arguments.of(AvailableGitTestRepo.WITH_LINKED_WORKTREE, ".git", false),
+        Arguments.of(AvailableGitTestRepo.WITH_LINKED_WORKTREE, ".git", true),
+        // a bare repository: `<sandbox>/repository.git/worktrees/linked-worktree`
+        Arguments.of(AvailableGitTestRepo.BARE_WITH_LINKED_WORKTREE, "repository.git", false),
+        Arguments.of(AvailableGitTestRepo.BARE_WITH_LINKED_WORKTREE, "repository.git", true)
+    );
+  }
+
+  /**
+   * Reproducer for https://github.com/git-commit-id/git-commit-id-plugin-core/issues/301.
+   *
+   * <p>The repository has a linked worktree (created by {@code git worktree add}) that is checked
+   * out on {@code worktree-branch} while the main repository is on {@code master}.
+   * Building inside the linked worktree must report the worktree's branch and commit:
+   * <ul>
+   *   <li>for a regular repository native git used to run in the main checkout and therefore
+   *   reported {@code master}</li>
+   *   <li>for a bare repository native git used to run inside {@code repository.git/worktrees}
+   *   and failed with {@code fatal: this operation must be run in a work tree}</li>
+   * </ul>
+   * The {@code .git} file of the worktree is created by the test, either with an absolute
+   * {@code gitdir:} (the default of {@code git worktree add}) or with a relative one
+   * (as written with {@code worktree.useRelativePaths}, git 2.48+).
+   */
+  @ParameterizedTest
+  @MethodSource("linkedWorktreeLayouts")
+  public void shouldReportBranchAndCommitOfLinkedWorktreeWithNativeGit(
+      AvailableGitTestRepo repo, String gitDirName, boolean relativeGitDir) throws Exception {
+    // given
+    Path commonGitDir = sandbox.resolve(gitDirName);
+    FileUtils.copyDirectory(repo.getDir().getAbsoluteFile(), commonGitDir.toFile());
+    Path worktree = Files.createDirectories(sandbox.resolve("linked-worktree"));
+    Path worktreeAdminDir = commonGitDir.resolve("worktrees").resolve("linked-worktree");
+    String gitDirValue = relativeGitDir
+        ? worktree.relativize(worktreeAdminDir).toString()
+        : worktreeAdminDir.toAbsolutePath().toString();
+    Files.write(
+        worktree.resolve(".git"),
+        ("gitdir: " + gitDirValue + "\n").getBytes(StandardCharsets.UTF_8));
+
+    GitCommitIdPlugin.Callback cb =
+        new GitCommitIdTestCallback()
+            .setDotGitDirectory(worktree.resolve(".git").toFile())
+            .setProjectBaseDir(worktree.toFile())
+            .setUseNativeGit(true)
+            .build();
+    Properties properties = new Properties();
+
+    // when
+    GitCommitIdPlugin.runPlugin(cb, properties);
+
+    // then
+    // the main repository would be: master @ 7f6e7ca5944197a8432930a96851cd8f0420ec31
+    assertPropertyPresentAndEqual(properties, "git.branch", "worktree-branch");
+    assertPropertyPresentAndEqual(properties, "git.commit.id", "84cf8fee0d3776a8740cbc75db759e7e7369e588");
+    assertPropertyPresentAndEqual(properties, "git.commit.message.short", "a change on worktree-branch");
+    assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "worktree-tag");
+  }
+
+
   @Test
   public void verifyAllowedCharactersForEvaluateOnCommit() {
     Pattern p = GitCommitIdPlugin.allowedCharactersForEvaluateOnCommit;

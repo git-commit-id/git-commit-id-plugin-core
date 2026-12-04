@@ -139,6 +139,25 @@ public enum AvailableGitTestRepo {
    * </pre>
    */
   WITH_SUBMODULES_AND_MULTIPLE_COMMITS("src/test/resources/_git_with_submodules_and_multiple_commits"),
+  /**
+   * <pre>
+   * $ git log --all --format='%H %D | %s'
+   * 84cf8fee0d3776a8740cbc75db759e7e7369e588 tag: worktree-tag, worktree-branch | a change on worktree-branch
+   * 7f6e7ca5944197a8432930a96851cd8f0420ec31 HEAD -> master | a change on master
+   * a695081be73531f81e88c29636b354756665a256  | initial commit
+   *
+   * $ git worktree add ../linked-worktree worktree-branch
+   * </pre>
+   * The worktree administrative directory {@code worktrees/linked-worktree} is part of the
+   * repository (its {@code gitdir} back-pointer is relative: {@code ../../../linked-worktree/.git}).
+   * The {@code linked-worktree/.git} file itself must be created by the test.
+   */
+  WITH_LINKED_WORKTREE("src/test/resources/_git_with_linked_worktree"),
+  /**
+   * Same as {@link #WITH_LINKED_WORKTREE} but as a bare repository (e.g. {@code repository.git})
+   * that has a linked worktree {@code linked-worktree} checked out on {@code worktree-branch}.
+   */
+  BARE_WITH_LINKED_WORKTREE("src/test/resources/_git_bare_with_linked_worktree"),
   // TODO: Why do the tests get stuck when we use .git??
   MAVEN_GIT_COMMIT_ID_PLUGIN("src/test/resources/_git_one_commit_with_umlaut")
   ;
