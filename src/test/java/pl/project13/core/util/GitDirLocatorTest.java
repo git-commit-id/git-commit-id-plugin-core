@@ -96,7 +96,59 @@ public class GitDirLocatorTest {
   }
 
   @Test
-  public void testWorktreeResolution() {
+  public void shouldResolveSubmoduleForNativeGit() throws Exception {
+    // given
+    folder.resolve("main-project")
+      .resolve(".git")
+      .resolve("modules")
+      .resolve("sub-module").toFile().mkdirs();
+    folder.resolve("main-project").resolve("sub-module").toFile().mkdirs();
+
+    File dotGitDir = folder
+        .resolve("main-project")
+        .resolve("sub-module")
+        .resolve(".git")
+        .toFile();
+    Files.write(
+        dotGitDir.toPath(),
+        "gitdir: ../.git/modules/sub-module".getBytes()
+    );
+
+    // when
+    GitDirLocator locator = new GitDirLocator(dotGitDir.getParentFile(), true, true);
+    File foundDirectory = locator.lookupGitDirectory(dotGitDir);
+
+    // then the native git executable needs to run inside the working tree of the submodule
+    assertThat(foundDirectory).isNotNull();
+    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(
+        folder.resolve("main-project").resolve("sub-module").toFile().getCanonicalFile()
+    );
+  }
+
+  @Test
+  public void testWorktreeResolution() throws Exception {
+    // given a worktree of a repository that keeps its git directory in ".git"
+    Path gitDir = folder.resolve("main-project").resolve(".git");
+    Path administrativeDir = createLinkedWorktree(gitDir, "wt", folder.resolve("wt"), false);
+
+    // then the git directory shared by all worktrees is resolved
+    assertThat(GitDirLocator.resolveWorktree(administrativeDir.toFile()).getCanonicalFile())
+        .isEqualTo(gitDir.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void testWorktreeResolutionForBareRepository() throws Exception {
+    // given a worktree of a bare repository, whose git directory is not named ".git"
+    Path gitDir = folder.resolve("main-project.git");
+    Path administrativeDir = createLinkedWorktree(gitDir, "wt", folder.resolve("wt"), false);
+
+    // then the git directory shared by all worktrees is resolved just the same
+    assertThat(GitDirLocator.resolveWorktree(administrativeDir.toFile()).getCanonicalFile())
+        .isEqualTo(gitDir.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void testWorktreeResolutionIsNoopForOtherDirectories() throws Exception {
     // tests to ensure we do not try to modify things that should not be modified
     String[] noopCases = {
       "",
@@ -108,14 +160,97 @@ public class GitDirLocatorTest {
       ".git/modules",
       ".git/modules/",
       "a.git/modules/b",
+      "a/.git/worktrees/b",
+      "/a/.git/worktrees/b",
     };
     for (String path : noopCases) {
       assertThat(GitDirLocator.resolveWorktree(new File(path))).isEqualTo(new File(path));
     }
-    // tests that worktree resolution works
-    assertThat(GitDirLocator.resolveWorktree(new File("a/.git/worktrees/b")))
-        .isEqualTo(new File("a/.git"));
-    assertThat(GitDirLocator.resolveWorktree(new File("/a/.git/worktrees/b")))
-        .isEqualTo(new File("/a/.git"));
+
+    // the git directory of a submodule is not the administrative directory of a worktree
+    File submoduleGitDir = folder
+        .resolve("main-project")
+        .resolve(".git")
+        .resolve("modules")
+        .resolve("sub-module").toFile();
+    submoduleGitDir.mkdirs();
+    assertThat(GitDirLocator.resolveWorktree(submoduleGitDir)).isEqualTo(submoduleGitDir);
+
+    // and neither is a directory that only holds one of the two files git writes for a worktree
+    File incompleteDir = folder.resolve("incomplete").toFile();
+    incompleteDir.mkdirs();
+    Files.write(new File(incompleteDir, "commondir").toPath(), "../..".getBytes());
+    assertThat(GitDirLocator.resolveWorktree(incompleteDir)).isEqualTo(incompleteDir);
+  }
+
+  @Test
+  public void shouldResolveWorktreeForNativeGit() throws Exception {
+    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), true, false);
+  }
+
+  @Test
+  public void shouldResolveWorktreeOfBareRepositoryForNativeGit() throws Exception {
+    assertWorktreeLookup(folder.resolve("main-project.git"), true, false);
+  }
+
+  @Test
+  public void shouldResolveWorktreeWithRelativePathsForNativeGit() throws Exception {
+    // git writes relative paths when the repository has `worktree.useRelativePaths` enabled
+    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), true, true);
+  }
+
+  @Test
+  public void shouldResolveWorktreeForJGit() throws Exception {
+    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), false, false);
+  }
+
+  /**
+   * Looks up the git directory for a project that is checked out in a linked worktree and asserts
+   * that the native git executable ends up inside the working tree of that worktree, while jgit
+   * ends up in the git directory that is shared by all worktrees.
+   */
+  private void assertWorktreeLookup(Path gitDir, boolean useNativeGit, boolean useRelativePaths)
+      throws Exception {
+    // given
+    Path worktree = folder.resolve("wt");
+    createLinkedWorktree(gitDir, "wt", worktree, useRelativePaths);
+    File dotGitDir = worktree.resolve(".git").toFile();
+
+    // when
+    GitDirLocator locator = new GitDirLocator(worktree.toFile(), useNativeGit, true);
+    File foundDirectory = locator.lookupGitDirectory(dotGitDir);
+
+    // then
+    File expected = useNativeGit ? worktree.toFile() : gitDir.toFile();
+    assertThat(foundDirectory).isNotNull();
+    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(expected.getCanonicalFile());
+  }
+
+  /**
+   * Creates the file structure git creates for a linked worktree: an administrative directory
+   * {@code <gitDir>/worktrees/<name>} that holds a "gitdir" file pointing to the ".git" file of
+   * the worktree and a "commondir" file pointing back to the git directory that is shared by all
+   * worktrees, plus the ".git" file inside the worktree itself.
+   *
+   * @return the administrative directory of the created worktree
+   */
+  private Path createLinkedWorktree(Path gitDir, String name, Path worktree, boolean relativePaths)
+      throws Exception {
+    Path administrativeDir = gitDir.resolve("worktrees").resolve(name);
+    Files.createDirectories(administrativeDir);
+    Files.createDirectories(worktree);
+
+    Path dotGitFile = worktree.resolve(".git");
+    Path linkToAdministrativeDir = relativePaths
+        ? worktree.relativize(administrativeDir)
+        : administrativeDir;
+    Path linkToDotGitFile = relativePaths
+        ? administrativeDir.relativize(dotGitFile)
+        : dotGitFile;
+
+    Files.write(dotGitFile, ("gitdir: " + linkToAdministrativeDir + "\n").getBytes());
+    Files.write(administrativeDir.resolve("gitdir"), (linkToDotGitFile + "\n").getBytes());
+    Files.write(administrativeDir.resolve("commondir"), "../..\n".getBytes());
+    return administrativeDir;
   }
 }
