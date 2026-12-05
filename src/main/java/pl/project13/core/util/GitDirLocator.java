@@ -117,6 +117,60 @@ public class GitDirLocator {
     return dotGitDirectory;
   }
 
+  /**
+   * Attempts to lookup all directories git uses for the currently used project.
+   * In contrast to {@link #lookupGitDirectory(File)} the result does not depend on
+   * {@code useNativeGit} and also contains the git directory that is specific to a linked
+   * worktree (which holds the {@code HEAD} of that worktree), see {@link GitDirectories}.
+   *
+   * @param manuallyConfiguredDir A user has the ability to configure a git-directory with the
+   *     {@code dotGitDirectory} configuration setting. By default it should be simply {@code
+   *     ${project.basedir}/.git}
+   * @return the directories git uses, or {@code null} if no valid git directory could be found
+   *     under the user specified location or within the project or it's reactor projects.
+   * @throws GitCommitIdExecutionException if no valid git directory could be found and
+   *     {@code shouldFailOnNoGitDirectory} is set.
+   */
+  @Nullable
+  public GitDirectories lookupGitDirectories(@NonNull File manuallyConfiguredDir)
+      throws GitCommitIdExecutionException {
+    GitDirectories gitDirectories = toGitDirectories(runSearch(manuallyConfiguredDir, false));
+    if (gitDirectories == null && manuallyConfiguredDir.isFile()) {
+      // same as lookupGitDirectory: an invalid manually configured ".git" file falls back to
+      // searching the project hierarchy
+      gitDirectories = toGitDirectories(findProjectGitDirectory(false));
+    }
+    if (gitDirectories == null && shouldFailOnNoGitDirectory) {
+      throw new GitCommitIdExecutionException(
+        ".git directory is not found! Please specify a valid [dotGitDirectory] in your"
+          + " project");
+    }
+    return gitDirectories;
+  }
+
+  /**
+   * Resolves the directories git uses for the given {@code .git} directory or file.
+   *
+   * @return the directories or null if the given location does not lead to an existing git
+   *     directory.
+   */
+  @Nullable
+  private GitDirectories toGitDirectories(@Nullable File dotGit) {
+    if (dotGit == null || !dotGit.exists()) {
+      return null;
+    }
+    File gitDir = dotGit.isFile() ? readGitDirFile(dotGit) : dotGit;
+    if (!isExistingDirectory(gitDir)) {
+      return null;
+    }
+    File commonDir = resolveWorktree(gitDir);
+    return new GitDirectories(normalize(dotGit), normalize(gitDir), normalize(commonDir));
+  }
+
+  private static File normalize(@NonNull File file) {
+    return file.getAbsoluteFile().toPath().normalize().toFile();
+  }
+
   private static boolean directoryExists(@Nullable File fileLocation) {
     return fileLocation != null && fileLocation.exists() && fileLocation.isDirectory();
   }

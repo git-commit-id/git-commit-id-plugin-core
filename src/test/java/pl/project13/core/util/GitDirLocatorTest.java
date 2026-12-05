@@ -18,6 +18,7 @@
 package pl.project13.core.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -25,6 +26,7 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import pl.project13.core.GitCommitIdExecutionException;
 
 
 public class GitDirLocatorTest {
@@ -202,6 +204,118 @@ public class GitDirLocatorTest {
   @Test
   public void shouldResolveWorktreeForJGit() throws Exception {
     assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), false, false);
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesOfARegularRepository() throws Exception {
+    // given a project in a sub directory of a regular repository
+    Path dotGit = Files.createDirectories(folder.resolve("main-project").resolve(".git"));
+    Path subProject = Files.createDirectories(folder.resolve("main-project").resolve("sub"));
+
+    // when
+    GitDirectories directories = new GitDirLocator(subProject.toFile(), false, true)
+        .lookupGitDirectories(subProject.resolve(".git").toFile());
+
+    // then all directories are the .git directory of the repository
+    assertThat(directories).isNotNull();
+    assertThat(directories.getDotGit().getCanonicalFile())
+        .isEqualTo(dotGit.toFile().getCanonicalFile());
+    assertThat(directories.getGitDir().getCanonicalFile())
+        .isEqualTo(dotGit.toFile().getCanonicalFile());
+    assertThat(directories.getCommonDir().getCanonicalFile())
+        .isEqualTo(dotGit.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesOfASubmodule() throws Exception {
+    // given
+    Path submoduleGitDir = Files.createDirectories(folder
+        .resolve("main-project").resolve(".git").resolve("modules").resolve("sub-module"));
+    Path submodule = Files.createDirectories(folder.resolve("main-project").resolve("sub-module"));
+    Path dotGitFile = submodule.resolve(".git");
+    Files.write(dotGitFile, "gitdir: ../.git/modules/sub-module".getBytes());
+
+    // when
+    GitDirectories directories = new GitDirLocator(submodule.toFile(), false, true)
+        .lookupGitDirectories(dotGitFile.toFile());
+
+    // then
+    assertThat(directories).isNotNull();
+    assertThat(directories.getDotGit().getCanonicalFile())
+        .isEqualTo(dotGitFile.toFile().getCanonicalFile());
+    assertThat(directories.getGitDir().getCanonicalFile())
+        .isEqualTo(submoduleGitDir.toFile().getCanonicalFile());
+    assertThat(directories.getCommonDir().getCanonicalFile())
+        .isEqualTo(submoduleGitDir.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesOfALinkedWorktree() throws Exception {
+    assertWorktreeDirectoriesLookup(folder.resolve("main-project").resolve(".git"), false);
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesOfALinkedWorktreeWithRelativePaths() throws Exception {
+    assertWorktreeDirectoriesLookup(folder.resolve("main-project").resolve(".git"), true);
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesOfALinkedWorktreeOfABareRepository() throws Exception {
+    assertWorktreeDirectoriesLookup(folder.resolve("main-project.git"), false);
+  }
+
+  @Test
+  public void shouldLookupGitDirectoriesWhenTheManuallyConfiguredDirectoryDoesNotExist()
+      throws Exception {
+    // given
+    Path dotGit = Files.createDirectories(folder.resolve("main-project").resolve(".git"));
+
+    // when
+    GitDirectories directories =
+        new GitDirLocator(dotGit.getParent().toFile(), false, true)
+            .lookupGitDirectories(folder.resolve("does-not-exist").toFile());
+
+    // then the project hierarchy is searched
+    assertThat(directories).isNotNull();
+    assertThat(directories.getGitDir().getCanonicalFile())
+        .isEqualTo(dotGit.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void shouldNotFindGitDirectoriesOutsideOfARepository() throws Exception {
+    // given a .git file that points nowhere and no repository in the project hierarchy
+    Path project = Files.createDirectories(folder.resolve("project"));
+    Path dotGitFile = project.resolve(".git");
+    Files.write(dotGitFile, "gitdir: ../does-not-exist".getBytes());
+
+    // then
+    assertThat(new GitDirLocator(project.toFile(), false, false)
+        .lookupGitDirectories(dotGitFile.toFile())).isNull();
+    assertThatThrownBy(() -> new GitDirLocator(project.toFile(), false, true)
+        .lookupGitDirectories(dotGitFile.toFile()))
+        .isInstanceOf(GitCommitIdExecutionException.class);
+  }
+
+  private void assertWorktreeDirectoriesLookup(Path gitDir, boolean useRelativePaths)
+      throws Exception {
+    // given
+    Path worktree = folder.resolve("wt");
+    Path administrativeDir = createLinkedWorktree(gitDir, "wt", worktree, useRelativePaths);
+    File dotGitFile = worktree.resolve(".git").toFile();
+
+    // when
+    GitDirectories directories = new GitDirLocator(worktree.toFile(), false, true)
+        .lookupGitDirectories(dotGitFile);
+
+    // then the HEAD is taken from the administrative directory of the worktree,
+    // everything else from the git directory shared by all worktrees
+    assertThat(directories).isNotNull();
+    assertThat(directories.getDotGit().getCanonicalFile())
+        .isEqualTo(dotGitFile.getCanonicalFile());
+    assertThat(directories.getGitDir().getCanonicalFile())
+        .isEqualTo(administrativeDir.toFile().getCanonicalFile());
+    assertThat(directories.getCommonDir().getCanonicalFile())
+        .isEqualTo(gitDir.toFile().getCanonicalFile());
   }
 
   /**
