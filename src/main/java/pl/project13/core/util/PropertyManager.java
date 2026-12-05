@@ -41,7 +41,9 @@ public class PropertyManager {
   }
 
   protected static Properties readProperties(@NonNull File propertiesFile) throws CannotReadFileException {
-    return PropertyManager.readProperties(propertiesFile, StandardCharsets.ISO_8859_1);
+    // dumpProperties always writes UTF-8 (a file with escaped unicode is plain ASCII which is a
+    // subset of UTF-8), hence read it with the same charset
+    return PropertyManager.readProperties(propertiesFile, StandardCharsets.UTF_8);
   }
 
   protected static Properties readProperties(@NonNull File propertiesFile, @NonNull Charset charset) throws CannotReadFileException {
