@@ -116,6 +116,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.dirty",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.tree.hash",
         "git.build.user.name",
         "git.build.user.email",
         "git.commit.user.name",
@@ -162,6 +163,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.branch",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.tree.hash",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -201,6 +203,7 @@ public class GitCommitIdPluginIntegrationTest {
     assertThat(properties).doesNotContainKeys(
         "git.branch",
         "git.commit.id.abbrev",
+        "git.tree.hash",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -245,6 +248,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.branch",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.tree.hash",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -1389,6 +1393,8 @@ public class GitCommitIdPluginIntegrationTest {
     // then
     assertPropertyPresentAndEqual(properties, "git.commit.id.abbrev", "b6a73ed");
 
+    assertPropertyPresentAndEqual(properties, "git.tree.hash", "b9c7d2fd2d966bc133dca9309bdf07b106e3c24b");
+
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "annotated-tag-2-gb6a73ed74-customDirtyMark");
 
     assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "annotated-tag");
@@ -1902,7 +1908,7 @@ public class GitCommitIdPluginIntegrationTest {
     for (Map.Entry<String, Object> entry : expectedValues.entrySet()) {
       String key = entry.getKey();
       Object expectedValue = entry.getValue();
-      
+
       assertThat(expectedValue).isNotNull();
       assertThat(properties.getProperty(key))
               .as("useNativeGit=%s,submoduleName=%s,key=%s", useNativeGit, submoduleName, key)

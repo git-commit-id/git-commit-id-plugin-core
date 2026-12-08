@@ -176,7 +176,7 @@ public class NativeGitProvider extends GitDataProvider {
     StringBuilder argumentsForGitDescribe = new StringBuilder();
     boolean hasCommitish = evalCommitIsNotHead();
     boolean hasPathFilter = pathFilter != null;
-    
+
     if (hasCommitish) {
       argumentsForGitDescribe.append(" " + evaluateOnCommit);
     }
@@ -274,6 +274,14 @@ public class NativeGitProvider extends GitDataProvider {
     }
 
     return abbrevCommitId;
+  }
+
+  @Override
+  public String getTreeHash() throws GitCommitIdExecutionException {
+    String commitId = getCommitId();
+    return runQuietGitCommand(
+            canonical, nativeGitTimeoutInMs,
+            "rev-parse " + commitId + "^{tree}");
   }
 
   @Override
@@ -676,7 +684,7 @@ public class NativeGitProvider extends GitDataProvider {
       return Optional.empty();
     }
   }
-  
+
   private void fetch(String remoteBranch) {
     try {
       runQuietGitCommand(

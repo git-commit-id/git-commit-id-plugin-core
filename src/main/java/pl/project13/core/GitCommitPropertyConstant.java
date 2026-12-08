@@ -70,6 +70,10 @@ public class GitCommitPropertyConstant {
    */
   public static final String COMMIT_ID_ABBREV = "commit.id.abbrev";
   /**
+   * Represents the commit's tree hash.
+   */
+  public static final String TREE_HASH = "tree.hash";
+  /**
    * Represents an object a human readable name based on a the commit
    * (provides {@code git describe} for the given commit).
    */

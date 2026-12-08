@@ -37,6 +37,8 @@ public interface GitProvider {
 
   String getAbbrevCommitId() throws GitCommitIdExecutionException;
 
+  String getTreeHash() throws GitCommitIdExecutionException;
+
   boolean isDirty() throws GitCommitIdExecutionException;
 
   String getCommitAuthorName() throws GitCommitIdExecutionException;
@@ -66,7 +68,7 @@ public interface GitProvider {
   String getTotalCommitCount() throws GitCommitIdExecutionException;
 
   void finalCleanUp() throws GitCommitIdExecutionException;
-  
+
   AheadBehind getAheadBehind() throws GitCommitIdExecutionException;
 
 }
