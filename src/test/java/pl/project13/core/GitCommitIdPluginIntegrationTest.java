@@ -116,6 +116,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.dirty",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.commit.tree.id.full",
         "git.build.user.name",
         "git.build.user.email",
         "git.commit.user.name",
@@ -162,6 +163,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.branch",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.commit.tree.id.full",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -201,6 +203,7 @@ public class GitCommitIdPluginIntegrationTest {
     assertThat(properties).doesNotContainKeys(
         "git.branch",
         "git.commit.id.abbrev",
+        "git.commit.tree.id.full",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -245,6 +248,7 @@ public class GitCommitIdPluginIntegrationTest {
         "git.branch",
         "git.commit.id",
         "git.commit.id.abbrev",
+        "git.commit.tree.id.full",
         "git.commit.message.full",
         "git.commit.message.short",
         "git.commit.time"
@@ -1391,6 +1395,8 @@ public class GitCommitIdPluginIntegrationTest {
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "annotated-tag-2-gb6a73ed74-customDirtyMark");
 
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "b9c7d2fd2d966bc133dca9309bdf07b106e3c24b");
+
     assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "annotated-tag");
 
     assertPropertyPresentAndEqual(properties, "git.closest.tag.commit.count", "2");
@@ -1424,6 +1430,8 @@ public class GitCommitIdPluginIntegrationTest {
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "lightweight-tag-1-gb6a73ed74-customDirtyMark");
 
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "b9c7d2fd2d966bc133dca9309bdf07b106e3c24b");
+
     assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "lightweight-tag");
 
     assertPropertyPresentAndEqual(properties, "git.closest.tag.commit.count", "1");
@@ -1454,6 +1462,8 @@ public class GitCommitIdPluginIntegrationTest {
     assertPropertyPresentAndEqual(properties, "git.commit.id.abbrev", "b6a73ed");
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "newest-tag-1-gb6a73ed74-customDirtyMark");
+
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "b9c7d2fd2d966bc133dca9309bdf07b106e3c24b");
 
     assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "newest-tag");
 
@@ -1487,6 +1497,8 @@ public class GitCommitIdPluginIntegrationTest {
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "lightweight-tag-1-gb6a73ed74-customDirtyMark");
 
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "b9c7d2fd2d966bc133dca9309bdf07b106e3c24b");
+
     assertPropertyPresentAndEqual(properties, "git.closest.tag.name", "lightweight-tag");
 
     assertPropertyPresentAndEqual(properties, "git.closest.tag.commit.count", "1");
@@ -1518,6 +1530,8 @@ public class GitCommitIdPluginIntegrationTest {
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "e3d159dd7");
 
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "553cb2a70e3820b490169f619ab591aa46269695");
+
     assertPropertyPresentAndEqual(properties, "git.tags", "test_tag");
 
     assertPropertyPresentAndEqual(properties, "git.dirty", "true");
@@ -1548,6 +1562,8 @@ public class GitCommitIdPluginIntegrationTest {
     assertPropertyPresentAndEqual(properties, "git.commit.id.abbrev", "9cb810e");
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "test_tag-0-g9cb810e57");
+
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "53926330ba010a18efab4af2244beb12d96de8de");
 
     assertPropertyPresentAndEqual(properties, "git.branch", "test");
 
@@ -1584,6 +1600,8 @@ public class GitCommitIdPluginIntegrationTest {
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "test_tag-0-g9cb810e57");
 
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "53926330ba010a18efab4af2244beb12d96de8de");
+
     assertPropertyPresentAndEqual(properties, "git.branch", "9cb810e57e2994f38c7ec6a698a31de66fdd9e24");
 
     assertPropertyPresentAndEqual(properties, "git.tags", "test_tag");
@@ -1618,6 +1636,8 @@ public class GitCommitIdPluginIntegrationTest {
     assertPropertyPresentAndEqual(properties, "git.commit.id.abbrev", "9cb810e");
 
     assertPropertyPresentAndEqual(properties, "git.commit.id.describe", "test_tag-0-g9cb810e57");
+
+    assertPropertyPresentAndEqual(properties, "git.commit.tree.id.full", "53926330ba010a18efab4af2244beb12d96de8de");
 
     assertPropertyPresentAndEqual(properties, "git.branch", "test");
 
@@ -1902,7 +1922,7 @@ public class GitCommitIdPluginIntegrationTest {
     for (Map.Entry<String, Object> entry : expectedValues.entrySet()) {
       String key = entry.getKey();
       Object expectedValue = entry.getValue();
-      
+
       assertThat(expectedValue).isNotNull();
       assertThat(properties.getProperty(key))
               .as("useNativeGit=%s,submoduleName=%s,key=%s", useNativeGit, submoduleName, key)

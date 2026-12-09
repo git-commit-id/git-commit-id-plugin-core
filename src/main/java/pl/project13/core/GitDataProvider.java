@@ -301,6 +301,8 @@ public abstract class GitDataProvider implements GitProvider {
       }
       // git.commit.id.abbrev
       maybePut(properties, GitCommitPropertyConstant.COMMIT_ID_ABBREV, this::getAbbrevCommitId);
+      // git.tree.hash
+      maybePut(properties, GitCommitPropertyConstant.COMMIT_TREE_ID_FULL, this::getCommitTreeIdFull);
       // git.dirty
       maybePut(properties, GitCommitPropertyConstant.DIRTY, () -> Boolean.toString(isDirty()));
       // git.commit.user.name

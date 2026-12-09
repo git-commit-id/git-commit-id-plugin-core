@@ -142,7 +142,7 @@ public class JGitProvider extends GitDataProvider {
             .addPath(path)
             .setMaxCount(1)
             .call();
-        
+
         Iterator<RevCommit> it = commits.iterator();
         if (it.hasNext()) {
           return it.next().getName();
@@ -233,6 +233,11 @@ public class JGitProvider extends GitDataProvider {
   @Override
   public String getAbbrevCommitId() throws GitCommitIdExecutionException {
     return getAbbrevCommitId(objectReader, evalCommit, abbrevLength);
+  }
+
+  @Override
+  public String getCommitTreeIdFull() throws GitCommitIdExecutionException {
+    return evalCommit.getTree().getName();
   }
 
   @Override
