@@ -17,9 +17,6 @@
 
 package pl.project13.core;
 
-import pl.project13.core.AheadBehind;
-import pl.project13.core.GitCommitIdExecutionException;
-
 public interface GitProvider {
   void init() throws GitCommitIdExecutionException;
 
@@ -37,7 +34,7 @@ public interface GitProvider {
 
   String getAbbrevCommitId() throws GitCommitIdExecutionException;
 
-  String getTreeHash() throws GitCommitIdExecutionException;
+  String getCommitTreeIdFull() throws GitCommitIdExecutionException;
 
   boolean isDirty() throws GitCommitIdExecutionException;
 

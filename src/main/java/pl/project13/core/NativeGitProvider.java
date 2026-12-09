@@ -277,7 +277,7 @@ public class NativeGitProvider extends GitDataProvider {
   }
 
   @Override
-  public String getTreeHash() throws GitCommitIdExecutionException {
+  public String getCommitTreeIdFull() throws GitCommitIdExecutionException {
     String commitId = getCommitId();
     return runQuietGitCommand(
             canonical, nativeGitTimeoutInMs,

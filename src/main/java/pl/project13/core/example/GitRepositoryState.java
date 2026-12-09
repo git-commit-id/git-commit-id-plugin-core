@@ -32,7 +32,7 @@ public class GitRepositoryState {
   String branch;                  // =${git.branch}
   String commitId;                // =${git.commit.id}
   String commitIdAbbrev;          // =${git.commit.id.abbrev}
-  String treeHash;                // =${git.tree.hash}
+  String commitTreeIdFull;        // =${git.commit.tree.id.full}
   String buildUserName;           // =${git.build.user.name}
   String buildUserEmail;          // =${git.build.user.email}
   String buildTime;               // =${git.build.time}
@@ -72,12 +72,12 @@ public class GitRepositoryState {
     return commitIdAbbrev;
   }
 
-  public void setTreeHash(String treeHash) {
-    this.treeHash = treeHash;
+  public void setCommitTreeIdFull(String commitTreeIdFull) {
+    this.commitTreeIdFull = commitTreeIdFull;
   }
 
-  public String getTreeHash() {
-    return treeHash;
+  public String getCommitTreeIdFull() {
+    return commitTreeIdFull;
   }
 
   public String getBuildUserName() {

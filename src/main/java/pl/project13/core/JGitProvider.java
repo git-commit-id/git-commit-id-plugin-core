@@ -236,7 +236,7 @@ public class JGitProvider extends GitDataProvider {
   }
 
   @Override
-  public String getTreeHash() throws GitCommitIdExecutionException {
+  public String getCommitTreeIdFull() throws GitCommitIdExecutionException {
     return evalCommit.getTree().getName();
   }
 
