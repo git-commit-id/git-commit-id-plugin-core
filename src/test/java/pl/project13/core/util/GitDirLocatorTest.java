@@ -191,6 +191,36 @@ public class GitDirLocatorTest {
   }
 
   @Test
+  public void shouldResolveSubmoduleInLinkedWorktreeForNativeGit() throws Exception {
+    // given a submodule checked out inside a linked worktree, whose git directory is kept in
+    // `main-project/.git/worktrees/wt/modules/sub-module` and has no "commondir" file
+    Path gitDir = folder.resolve("main-project").resolve(".git");
+    Path worktree = folder.resolve("wt");
+    Path administrativeDir = createLinkedWorktree(gitDir, "wt", worktree, false);
+
+    assertSubmoduleLookup(
+        administrativeDir.resolve("modules").resolve("sub-module"),
+        worktree.resolve("sub-module"));
+  }
+
+  @Test
+  public void shouldResolveSubmoduleAtNestedPathForNativeGit() throws Exception {
+    // given a submodule whose name contains a slash, like `libs/nested`
+    assertSubmoduleLookup(
+        folder.resolve("main-project/.git/modules/libs/nested"),
+        folder.resolve("main-project/libs/nested"));
+  }
+
+  @Test
+  public void shouldResolveSubmoduleOfSubmoduleForNativeGit() throws Exception {
+    // given a submodule `inner` within the submodule `sub`, which git keeps below the git
+    // directory of `sub`
+    assertSubmoduleLookup(
+        folder.resolve("main-project/.git/modules/sub/modules/inner"),
+        folder.resolve("main-project/sub/inner"));
+  }
+
+  @Test
   public void shouldResolveWorktreeOfBareRepositoryForNativeGit() throws Exception {
     assertWorktreeLookup(folder.resolve("main-project.git"), true, false);
   }
@@ -338,6 +368,22 @@ public class GitDirLocatorTest {
     File expected = useNativeGit ? worktree.toFile() : gitDir.toFile();
     assertThat(foundDirectory).isNotNull();
     assertThat(foundDirectory.getCanonicalFile()).isEqualTo(expected.getCanonicalFile());
+  }
+
+  private void assertSubmoduleLookup(Path submoduleGitDir, Path submodule) throws Exception {
+    // given the `.git` file git writes into a submodule, which holds a relative path
+    Files.createDirectories(submoduleGitDir);
+    Files.createDirectories(submodule);
+    Path dotGitFile = submodule.resolve(".git");
+    Files.write(dotGitFile, ("gitdir: " + submodule.relativize(submoduleGitDir) + "\n").getBytes());
+
+    // when
+    GitDirLocator locator = new GitDirLocator(submodule.toFile(), true, true);
+    File foundDirectory = locator.lookupGitDirectory(dotGitFile.toFile());
+
+    // then the native git executable needs to run inside the working tree of the submodule
+    assertThat(foundDirectory).isNotNull();
+    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(submodule.toFile().getCanonicalFile());
   }
 
   /**
