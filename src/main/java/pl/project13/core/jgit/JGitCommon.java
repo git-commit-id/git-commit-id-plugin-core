@@ -36,6 +36,7 @@ import org.eclipse.jgit.revwalk.RevWalk;
 import org.jspecify.annotations.NonNull;
 import pl.project13.core.jgit.dummy.DatedRevTag;
 
+import pl.project13.core.GitDataProvider;
 import pl.project13.core.git.GitDescribeConfig;
 import pl.project13.core.log.LogInterface;
 import pl.project13.core.util.Pair;
@@ -132,6 +133,12 @@ public class JGitCommon {
       return Pair.of(headCommit, tagName);
     }
     List<RevCommit> commits = findCommitsUntilSomeTag(repo, headCommit, tagObjectIdToName);
+    if (commits.isEmpty()) {
+      // e.g. in a shallow clone, where the tagged commits are not part of the fetched history
+      throw new IllegalStateException(String.format(
+          "None of the %d matching tags is reachable from commit [%s]. %s",
+          tagObjectIdToName.size(), headCommit.getName(), GitDataProvider.NO_REACHABLE_TAG_HINT));
+    }
     RevCommit revCommit = commits.get(0);
     String tagName = tagObjectIdToName.get(revCommit).iterator().next();
 
