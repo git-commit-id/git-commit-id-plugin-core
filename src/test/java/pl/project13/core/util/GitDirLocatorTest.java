@@ -221,6 +221,61 @@ public class GitDirLocatorTest {
   }
 
   @Test
+  public void shouldResolveSubmoduleWithColonAndSpaceInNameForNativeGit() throws Exception {
+    // given a submodule named `odd: name`, whose `.git` file reads
+    // `gitdir: ../.git/modules/odd: name`
+    assertSubmoduleLookup(
+        folder.resolve("main-project/.git/modules/odd: name"),
+        folder.resolve("main-project/odd: name"));
+  }
+
+  @Test
+  public void shouldResolveWorktreeBelowPathWithColonAndSpaceForNativeGit() throws Exception {
+    // given a linked worktree whose `.git` file holds an absolute path that contains ": "
+    assertWorktreeLookup(folder.resolve("work: 2026").resolve(".git"), true, false);
+  }
+
+  @Test
+  public void shouldResolveWorktreeBelowPathWithColonAndSpaceForJGit() throws Exception {
+    assertWorktreeLookup(folder.resolve("work: 2026").resolve(".git"), false, false);
+  }
+
+  @Test
+  public void shouldIgnoreTrailingWhitespaceInGitDirFile() throws Exception {
+    // given a `.git` file with a CRLF line ending and trailing blanks, which git ignores
+    Path submoduleGitDir = folder.resolve("main-project/.git/modules/sub");
+    Path submodule = folder.resolve("main-project/sub");
+    Files.createDirectories(submoduleGitDir);
+    Files.createDirectories(submodule);
+    Path dotGitFile = submodule.resolve(".git");
+    Files.write(dotGitFile, "gitdir: ../.git/modules/sub  \r\n".getBytes());
+
+    // when
+    File foundDirectory =
+        new GitDirLocator(submodule.toFile(), true, true).lookupGitDirectory(dotGitFile.toFile());
+
+    // then
+    assertThat(foundDirectory).isNotNull();
+    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(submodule.toFile().getCanonicalFile());
+  }
+
+  @Test
+  public void shouldNotAcceptGitDirFileWithoutGitDirPrefix() throws Exception {
+    // given a `.git` file that does not start with "gitdir: "
+    Path submodule = folder.resolve("main-project/sub");
+    Files.createDirectories(folder.resolve("main-project/.git/modules/sub"));
+    Files.createDirectories(submodule);
+    Path dotGitFile = submodule.resolve(".git");
+    Files.write(dotGitFile, "something: ../.git/modules/sub\n".getBytes());
+
+    GitDirLocator locator = new GitDirLocator(submodule.toFile(), true, true);
+
+    // when / then
+    assertThatThrownBy(() -> locator.lookupGitDirectory(dotGitFile.toFile()))
+        .isInstanceOf(GitCommitIdExecutionException.class);
+  }
+
+  @Test
   public void shouldResolveWorktreeOfBareRepositoryForNativeGit() throws Exception {
     assertWorktreeLookup(folder.resolve("main-project.git"), true, false);
   }
