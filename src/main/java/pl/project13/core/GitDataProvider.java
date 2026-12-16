@@ -40,6 +40,13 @@ import java.util.regex.Pattern;
  * {@link JGitProvider} which uses a java git implementation ({@code jgit}).
  */
 public abstract class GitDataProvider implements GitProvider {
+  /**
+   * Explains why no tag is reachable from the commit the plugin runs on, although the repository
+   * has matching tags.
+   */
+  public static final String NO_REACHABLE_TAG_HINT = "This is likely because the plugin runs on"
+      + " a shallow clone, which does not hold the tagged commits (fetch the full history, e.g."
+      + " with 'git fetch --unshallow --tags'), or because the tags are only on other branches";
 
   /**
    * Logging provider which will be used to log events.

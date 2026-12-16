@@ -344,6 +344,7 @@ public class JGitProvider extends GitDataProvider {
       return jGitCommon.getClosestTagName(evaluateOnCommit, repo, gitDescribe);
     } catch (Throwable t) {
       // could not find any tags to describe
+      log.debug("Could not find the closest tag of " + evaluateOnCommit + ": " + t);
     }
     return "";
   }
@@ -368,6 +369,7 @@ public class JGitProvider extends GitDataProvider {
       return jGitCommon.getClosestTagCommitCount(evaluateOnCommit, repo, gitDescribe);
     } catch (Throwable t) {
       // could not find any tags to describe
+      log.debug("Could not count the commits since the closest tag of " + evaluateOnCommit + ": " + t);
     }
     return "";
   }

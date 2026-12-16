@@ -24,6 +24,7 @@ import pl.project13.core.git.GitDescribeConfig;
 import pl.project13.core.log.LogInterface;
 import pl.project13.core.util.BuildFileChangeListener;
 import pl.project13.core.util.GitDirLocator;
+import pl.project13.core.util.GitDirectories;
 
 import java.io.File;
 import java.nio.charset.Charset;
@@ -355,16 +356,23 @@ public class GitCommitIdPlugin {
       throw new GitCommitIdExecutionException("suspicious argument for evaluateOnCommit, aborting execution!");
     }
 
-    File dotGitDirectory = new GitDirLocator(
+    GitDirLocator gitDirLocator = new GitDirLocator(
         cb.getProjectBaseDir(),
         cb.useNativeGit(),
         cb.shouldFailOnNoGitDirectory()
-    ).lookupGitDirectory(cb.getDotGitDirectory());
+    );
+    File dotGitDirectory = gitDirLocator.lookupGitDirectory(cb.getDotGitDirectory());
     if (dotGitDirectory != null) {
       cb.getLogInterface().info("dotGitDirectory '" + dotGitDirectory.getAbsolutePath() + "'");
     } else {
       cb.getLogInterface().info("dotGitDirectory is null, aborting execution!");
       return;
+    }
+    try {
+      warnIfShallowClone(cb, gitDirLocator.lookupGitDirectories(cb.getDotGitDirectory()));
+    } catch (GitCommitIdExecutionException e) {
+      // only a warning is at stake here, the git data is still collected as before
+      cb.getLogInterface().debug("Could not check for a shallow clone: " + e.getMessage());
     }
 
     if (cb.useNativeGit()) {
@@ -372,6 +380,51 @@ public class GitCommitIdPlugin {
     } else {
       loadGitDataWithJGit(cb, dotGitDirectory, properties);
     }
+  }
+
+  /**
+   * Warns when the repository is a shallow clone, which is what many CI systems (e.g. Azure
+   * Pipelines, GitHub Actions or GitLab CI) check out by default. Only a part of the history is
+   * available in a shallow clone, so neither jgit nor the native git executable can find the tags
+   * on older commits or count the commits. The properties that depend on that history then end up
+   * empty or wrong, without any error from git.
+   *
+   * @param cb the callback that holds the configuration of the plugin
+   * @param gitDirectories the directories git uses for the project, if they could be found
+   */
+  static void warnIfShallowClone(@NonNull Callback cb, @Nullable GitDirectories gitDirectories) {
+    // git lists the boundary commits of a shallow clone in the "shallow" file, which is shared
+    // by all worktrees of the repository and removed again once the full history is fetched
+    if (gitDirectories == null || !new File(gitDirectories.getCommonDir(), "shallow").isFile()) {
+      return;
+    }
+    List<String> historyDependentProperties = new ArrayList<>();
+    GitDescribeConfig gitDescribe = cb.getGitDescribe();
+    if (gitDescribe == null || !gitDescribe.isSkip()) {
+      historyDependentProperties.add(GitCommitPropertyConstant.COMMIT_DESCRIBE);
+      historyDependentProperties.add(GitCommitPropertyConstant.COMMIT_SHORT_DESCRIBE);
+    }
+    historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_NAME);
+    historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_COMMIT_COUNT);
+    historyDependentProperties.add(GitCommitPropertyConstant.TOTAL_COMMIT_COUNT);
+
+    List<String> affectedProperties = new ArrayList<>();
+    for (String property : historyDependentProperties) {
+      String keyWithPrefix = cb.getPrefixDot() + property;
+      if (PropertiesFilterer.isIncluded(
+          keyWithPrefix, cb.getIncludeOnlyProperties(), cb.getExcludeProperties())) {
+        affectedProperties.add(keyWithPrefix);
+      }
+    }
+    if (affectedProperties.isEmpty()) {
+      return;
+    }
+    cb.getLogInterface().warn(
+        "The git repository is a shallow clone (only the most recent commits have been fetched,"
+            + " as many CI systems do by default). The properties " + affectedProperties
+            + " depend on the history and might be empty or wrong. To get correct values fetch"
+            + " the full history, e.g. with 'git fetch --unshallow --tags' or by setting the"
+            + " fetch depth of the CI checkout to 0.");
   }
 
   private static void loadGitDataWithNativeGit(

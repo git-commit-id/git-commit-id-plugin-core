@@ -418,8 +418,14 @@ public class NativeGitProvider extends GitDataProvider {
         }
       }
       return runGitCommand(canonical, nativeGitTimeoutInMs, argumentsForGitDescribe.toString());
-    } catch (NativeCommandException ignore) {
+    } catch (NativeCommandException e) {
       // could not find any tags to describe
+      String reason = e.getMessage();
+      if (e.getStderr() != null && e.getStderr().contains("No tags can describe")) {
+        // there are matching tags, but none of them is reachable from the commit
+        reason += ". " + NO_REACHABLE_TAG_HINT;
+      }
+      log.debug("Could not find the closest tag of " + evaluateOnCommit + ": " + reason);
     }
     return "";
   }
@@ -433,6 +439,8 @@ public class NativeGitProvider extends GitDataProvider {
               canonical, nativeGitTimeoutInMs,
               "rev-list " + closestTagName + ".." + evaluateOnCommit + " --count" + pathSpec);
     }
+    log.debug("Could not count the commits since the closest tag of " + evaluateOnCommit
+        + ": no closest tag was found");
     return "";
   }
 
