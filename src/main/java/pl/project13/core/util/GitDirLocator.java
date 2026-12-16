@@ -75,17 +75,15 @@ public class GitDirLocator {
     }
     // dotGitDirectory can be null here, when shouldFailOnNoGitDirectory == true
     if (useNativeGit && dotGitDirectory != null) {
-      // Check if the resolved directory structure looks like it is a submodule
-      // path like `your-project/.git/modules/remote-module`, or like the administrative
-      // directory of a linked worktree like `your-project/.git/worktrees/remote-worktree`.
+      // A ".git" file is always found at the root of a working tree, and its "gitdir" points
+      // to the git directory of a submodule or the administrative directory of a linked
+      // worktree, wherever git keeps it. The directory names along that path are not reliable:
+      // submodule names can contain slashes and submodules can be nested.
       // First what we need to find is the unresolvedGitDir.
       File unresolvedGitDir = runSearch(manuallyConfiguredDir, false);
-      // Now to be extra sure, check if the unresolved ".git" we have found is actually a file,
-      // which is the case for both submodules and linked worktrees.
       if (unresolvedGitDir != null
           && unresolvedGitDir.isFile()
-          && (isSubmoduleGitDir(dotGitDirectory)
-              || isWorktreeAdministrativeDir(readGitDirFile(unresolvedGitDir)))) {
+          && isExistingDirectory(readGitDirFile(unresolvedGitDir))) {
         // Yes, it's a submodule or a linked worktree, so this becomes a bit more tricky!
         //
         // For a submodule we can not use the resolved dotGitDirectory which looks like
@@ -300,21 +298,6 @@ public class GitDirLocator {
     }
     File commonDir = readPathFromFile(fileLocation, "commondir");
     return commonDir != null ? commonDir : fileLocation;
-  }
-
-  /**
-   * Checks if the given resolved git directory looks like the git directory of a submodule,
-   * which is a path like {@code your-project/.git/modules/remote-module}.
-   */
-  private static boolean isSubmoduleGitDir(@NonNull File dotGitDirectory) {
-    File parent = dotGitDirectory.getParentFile();
-    if (parent == null) {
-      return false;
-    }
-    File parentParent = parent.getParentFile();
-    return parentParent != null
-        && parentParent.getName().equals(".git")
-        && parent.getName().equals("modules");
   }
 
   /**
