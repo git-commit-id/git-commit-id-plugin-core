@@ -23,15 +23,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import pl.project13.core.GitCommitIdExecutionException;
 
 
 public class GitDirLocatorTest {
   @TempDir
   public Path folder;
+
+  /** Runs a test with the native git executable as well as with jgit. */
+  static Stream<Boolean> useNativeGit() {
+    return Stream.of(true, false);
+  }
 
   @Test
   public void shouldUseTheManuallySpecifiedDirectory() throws Exception {
@@ -97,34 +105,13 @@ public class GitDirLocatorTest {
     }
   }
 
-  @Test
-  public void shouldResolveSubmoduleForNativeGit() throws Exception {
-    // given
-    folder.resolve("main-project")
-      .resolve(".git")
-      .resolve("modules")
-      .resolve("sub-module").toFile().mkdirs();
-    folder.resolve("main-project").resolve("sub-module").toFile().mkdirs();
-
-    File dotGitDir = folder
-        .resolve("main-project")
-        .resolve("sub-module")
-        .resolve(".git")
-        .toFile();
-    Files.write(
-        dotGitDir.toPath(),
-        "gitdir: ../.git/modules/sub-module".getBytes()
-    );
-
-    // when
-    GitDirLocator locator = new GitDirLocator(dotGitDir.getParentFile(), true, true);
-    File foundDirectory = locator.lookupGitDirectory(dotGitDir);
-
-    // then the native git executable needs to run inside the working tree of the submodule
-    assertThat(foundDirectory).isNotNull();
-    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(
-        folder.resolve("main-project").resolve("sub-module").toFile().getCanonicalFile()
-    );
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveSubmodule(boolean useNativeGit) throws Exception {
+    assertSubmoduleLookup(
+        folder.resolve("main-project/.git/modules/sub-module"),
+        folder.resolve("main-project/sub-module"),
+        useNativeGit);
   }
 
   @Test
@@ -185,13 +172,15 @@ public class GitDirLocatorTest {
     assertThat(GitDirLocator.resolveWorktree(incompleteDir)).isEqualTo(incompleteDir);
   }
 
-  @Test
-  public void shouldResolveWorktreeForNativeGit() throws Exception {
-    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), true, false);
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveWorktree(boolean useNativeGit) throws Exception {
+    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), useNativeGit, false);
   }
 
-  @Test
-  public void shouldResolveSubmoduleInLinkedWorktreeForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveSubmoduleInLinkedWorktree(boolean useNativeGit) throws Exception {
     // given a submodule checked out inside a linked worktree, whose git directory is kept in
     // `main-project/.git/worktrees/wt/modules/sub-module` and has no "commondir" file
     Path gitDir = folder.resolve("main-project").resolve(".git");
@@ -200,63 +189,60 @@ public class GitDirLocatorTest {
 
     assertSubmoduleLookup(
         administrativeDir.resolve("modules").resolve("sub-module"),
-        worktree.resolve("sub-module"));
+        worktree.resolve("sub-module"),
+        useNativeGit);
   }
 
-  @Test
-  public void shouldResolveSubmoduleAtNestedPathForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveSubmoduleAtNestedPath(boolean useNativeGit) throws Exception {
     // given a submodule whose name contains a slash, like `libs/nested`
     assertSubmoduleLookup(
         folder.resolve("main-project/.git/modules/libs/nested"),
-        folder.resolve("main-project/libs/nested"));
+        folder.resolve("main-project/libs/nested"),
+        useNativeGit);
   }
 
-  @Test
-  public void shouldResolveSubmoduleOfSubmoduleForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveSubmoduleOfSubmodule(boolean useNativeGit) throws Exception {
     // given a submodule `inner` within the submodule `sub`, which git keeps below the git
     // directory of `sub`
     assertSubmoduleLookup(
         folder.resolve("main-project/.git/modules/sub/modules/inner"),
-        folder.resolve("main-project/sub/inner"));
+        folder.resolve("main-project/sub/inner"),
+        useNativeGit);
   }
 
-  @Test
-  public void shouldResolveSubmoduleWithColonAndSpaceInNameForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveSubmoduleWithColonAndSpaceInName(boolean useNativeGit)
+      throws Exception {
     // given a submodule named `odd: name`, whose `.git` file reads
     // `gitdir: ../.git/modules/odd: name`
     assertSubmoduleLookup(
         folder.resolve("main-project/.git/modules/odd: name"),
-        folder.resolve("main-project/odd: name"));
+        folder.resolve("main-project/odd: name"),
+        useNativeGit);
   }
 
-  @Test
-  public void shouldResolveWorktreeBelowPathWithColonAndSpaceForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveWorktreeBelowPathWithColonAndSpace(boolean useNativeGit)
+      throws Exception {
     // given a linked worktree whose `.git` file holds an absolute path that contains ": "
-    assertWorktreeLookup(folder.resolve("work: 2026").resolve(".git"), true, false);
+    assertWorktreeLookup(folder.resolve("work: 2026").resolve(".git"), useNativeGit, false);
   }
 
-  @Test
-  public void shouldResolveWorktreeBelowPathWithColonAndSpaceForJGit() throws Exception {
-    assertWorktreeLookup(folder.resolve("work: 2026").resolve(".git"), false, false);
-  }
-
-  @Test
-  public void shouldIgnoreTrailingWhitespaceInGitDirFile() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldIgnoreTrailingWhitespaceInGitDirFile(boolean useNativeGit) throws Exception {
     // given a `.git` file with a CRLF line ending and trailing blanks, which git ignores
-    Path submoduleGitDir = folder.resolve("main-project/.git/modules/sub");
-    Path submodule = folder.resolve("main-project/sub");
-    Files.createDirectories(submoduleGitDir);
-    Files.createDirectories(submodule);
-    Path dotGitFile = submodule.resolve(".git");
-    Files.write(dotGitFile, "gitdir: ../.git/modules/sub  \r\n".getBytes());
-
-    // when
-    File foundDirectory =
-        new GitDirLocator(submodule.toFile(), true, true).lookupGitDirectory(dotGitFile.toFile());
-
-    // then
-    assertThat(foundDirectory).isNotNull();
-    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(submodule.toFile().getCanonicalFile());
+    assertSubmoduleLookup(
+        folder.resolve("main-project/.git/modules/sub"),
+        folder.resolve("main-project/sub"),
+        "  \r\n",
+        useNativeGit);
   }
 
   @Test
@@ -275,20 +261,17 @@ public class GitDirLocatorTest {
         .isInstanceOf(GitCommitIdExecutionException.class);
   }
 
-  @Test
-  public void shouldResolveWorktreeOfBareRepositoryForNativeGit() throws Exception {
-    assertWorktreeLookup(folder.resolve("main-project.git"), true, false);
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveWorktreeOfBareRepository(boolean useNativeGit) throws Exception {
+    assertWorktreeLookup(folder.resolve("main-project.git"), useNativeGit, false);
   }
 
-  @Test
-  public void shouldResolveWorktreeWithRelativePathsForNativeGit() throws Exception {
+  @ParameterizedTest
+  @MethodSource("useNativeGit")
+  public void shouldResolveWorktreeWithRelativePaths(boolean useNativeGit) throws Exception {
     // git writes relative paths when the repository has `worktree.useRelativePaths` enabled
-    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), true, true);
-  }
-
-  @Test
-  public void shouldResolveWorktreeForJGit() throws Exception {
-    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), false, false);
+    assertWorktreeLookup(folder.resolve("main-project").resolve(".git"), useNativeGit, true);
   }
 
   @Test
@@ -425,20 +408,35 @@ public class GitDirLocatorTest {
     assertThat(foundDirectory.getCanonicalFile()).isEqualTo(expected.getCanonicalFile());
   }
 
-  private void assertSubmoduleLookup(Path submoduleGitDir, Path submodule) throws Exception {
+  private void assertSubmoduleLookup(Path submoduleGitDir, Path submodule, boolean useNativeGit)
+      throws Exception {
+    assertSubmoduleLookup(submoduleGitDir, submodule, "\n", useNativeGit);
+  }
+
+  /**
+   * Looks up the git directory for a project that is checked out as a submodule and asserts that
+   * the native git executable ends up inside the working tree of that submodule, while jgit ends
+   * up in the git directory of the submodule.
+   */
+  private void assertSubmoduleLookup(
+      Path submoduleGitDir, Path submodule, String lineEnding, boolean useNativeGit)
+      throws Exception {
     // given the `.git` file git writes into a submodule, which holds a relative path
     Files.createDirectories(submoduleGitDir);
     Files.createDirectories(submodule);
     Path dotGitFile = submodule.resolve(".git");
-    Files.write(dotGitFile, ("gitdir: " + submodule.relativize(submoduleGitDir) + "\n").getBytes());
+    Files.write(
+        dotGitFile,
+        ("gitdir: " + submodule.relativize(submoduleGitDir) + lineEnding).getBytes());
 
     // when
-    GitDirLocator locator = new GitDirLocator(submodule.toFile(), true, true);
+    GitDirLocator locator = new GitDirLocator(submodule.toFile(), useNativeGit, true);
     File foundDirectory = locator.lookupGitDirectory(dotGitFile.toFile());
 
-    // then the native git executable needs to run inside the working tree of the submodule
+    // then
+    File expected = useNativeGit ? submodule.toFile() : submoduleGitDir.toFile();
     assertThat(foundDirectory).isNotNull();
-    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(submodule.toFile().getCanonicalFile());
+    assertThat(foundDirectory.getCanonicalFile()).isEqualTo(expected.getCanonicalFile());
   }
 
   /**
