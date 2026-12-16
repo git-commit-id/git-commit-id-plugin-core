@@ -31,6 +31,9 @@ import pl.project13.core.GitCommitIdExecutionException;
  * it's not already specified, this logic will try to find it.
  */
 public class GitDirLocator {
+  /** The prefix of the single line git writes into the ".git" file of a submodule or worktree. */
+  private static final String GITDIR_PREFIX = "gitdir: ";
+
   final File projectBasedir;
   final boolean useNativeGit;
   final boolean shouldFailOnNoGitDirectory;
@@ -258,20 +261,19 @@ public class GitDirLocator {
       // There should be just one line in the file, e.g.
       // "gitdir: /usr/local/src/parentproject/.git/modules/submodule"
       String line = reader.readLine();
-      if (line == null) {
+      // Like git itself, take everything after the "gitdir: " prefix as the path. The path may
+      // contain ": " itself, e.g. for a submodule named "a: b" or a worktree below "/x: y/".
+      if (line == null || !line.startsWith(GITDIR_PREFIX)) {
         return null;
       }
-      // Separate the key and the value in the string.
-      String[] parts = line.split(": ");
-
-      // If we don't have 2 parts or if the key is not gitdir then give up.
-      if (parts.length != 2 || !parts[0].equals("gitdir")) {
+      // git ignores trailing whitespace (like a "\r" of a CRLF line ending) as well
+      String path = line.substring(GITDIR_PREFIX.length()).stripTrailing();
+      if (path.isEmpty()) {
         return null;
       }
 
-      // All seems ok so return the "gitdir" value read from the file.
       // A relative gitdir value is relative to the directory that contains the ".git" file.
-      return resolveAgainst(file.getParentFile(), parts[1]);
+      return resolveAgainst(file.getParentFile(), path);
     } catch (IOException e) {
       return null;
     }
