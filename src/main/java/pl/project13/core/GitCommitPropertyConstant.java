@@ -94,6 +94,29 @@ public class GitCommitPropertyConstant {
   /**
    * Represents the (formatted) timestamp when the last build was executed.
    * If written to the git.properties file represents the latest build time when that file was written / updated.
+   *
+   * <p>Note: When a reproducible build timestamp is configured (e.g. via {@code project.build.outputTimestamp}
+   * for Maven, see <a href="https://maven.apache.org/guides/mini/guide-reproducible-builds.html">Maven's
+   * Reproducible Builds guide</a>), this property is set to that timestamp instead of the current time,
+   * so that the generated properties are identical on every run.
+   *
+   * <p>Starting with Maven 3.10.0 and Maven 4.0.0-beta-5 Reproducible Builds mode is active by default
+   * (<a href="https://issues.apache.org/jira/browse/MNG-8258">MNG-8258</a>): the super POM sets
+   * {@code project.build.outputTimestamp} to {@code 1980-02-01T00:00:00Z}, which every project inherits even
+   * if its pom never sets it. As a result this property shows {@code 1980-02-01} unless one of the following
+   * is done:
+   * <ul>
+   *   <li>Set {@code project.build.outputTimestamp} in the pom to a meaningful value (e.g. the release
+   *       date; {@code mvn artifact:set-output-timestamp} or the maven-release-plugin can update it).</li>
+   *   <li>Disable it only for the git-commit-id-maven-plugin, while keeping the build itself reproducible,
+   *       by configuring a single non-numeric character which means "not configured":
+   *       {@code <projectBuildOutputTimestamp>x</projectBuildOutputTimestamp>}.
+   *       This property then contains the current time again.</li>
+   *   <li>Disable Reproducible Builds for the whole project with
+   *       {@code <project.build.outputTimestamp>x</project.build.outputTimestamp>}
+   *       (see the FAQ of the guide above).</li>
+   *   <li>Use {@link #COMMIT_TIME} instead, which is stable and tied to the sources.</li>
+   * </ul>
    */
   public static final String BUILD_TIME = "build.time";
   /**
