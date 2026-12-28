@@ -141,12 +141,17 @@ public class AheadBehindTest {
   /** Clones the branch `feature`, which then tracks `origin/feature`. */
   private File cloneBranch(File origin) throws Exception {
     File workingTree = folder.resolve("clone").toFile();
-    Git.cloneRepository()
+    try (Git git = Git.cloneRepository()
         .setURI(origin.toURI().toString())
         .setDirectory(workingTree)
         .setBranch(BRANCH)
-        .call()
-        .close();
+        .call()) {
+      // `git fetch` may start a maintenance in the background, which still writes to the
+      // repository while JUnit deletes the temporary directory
+      StoredConfig config = git.getRepository().getConfig();
+      config.setBoolean("maintenance", null, "auto", false);
+      config.save();
+    }
     return workingTree;
   }
 
