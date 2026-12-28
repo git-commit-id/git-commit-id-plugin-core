@@ -153,6 +153,8 @@ public class AheadBehindTest {
   private static void commit(Git git, File workingTree, String fileName) throws Exception {
     Files.write(workingTree.toPath().resolve(fileName), fileName.getBytes(StandardCharsets.UTF_8));
     git.add().addFilepattern(fileName).call();
+    // jgit fails to parse gpg.format=ssh from the global git config, even when not signing
+    git.getRepository().getConfig().setString("gpg", null, "format", "openpgp");
     git.commit()
         .setMessage("add " + fileName)
         .setAuthor("Test", "test@example.com")
