@@ -662,6 +662,12 @@ public class NativeGitProvider extends GitDataProvider {
       if (!offline) {
         fetch(remoteBranch.get());
       }
+      if (!remoteBranchExists(remoteBranch.get())) {
+        // the branch is configured to track a branch that does not exist (anymore),
+        // e.g. since it got deleted on the remote, which is what jgit reports as no remote as well
+        log.debug("Could not find the upstream branch " + remoteBranch.get() + " of the local branch");
+        return AheadBehind.NO_REMOTE;
+      }
       String localBranchName = getBranchName();
       String ahead = runQuietGitCommand(
               canonical, nativeGitTimeoutInMs,
@@ -690,6 +696,18 @@ public class NativeGitProvider extends GitDataProvider {
       return Optional.ofNullable(remoteBranch.isEmpty() ? null : remoteBranch);
     } catch (Exception e) {
       return Optional.empty();
+    }
+  }
+
+  private boolean remoteBranchExists(String remoteBranch) throws GitCommitIdExecutionException {
+    try {
+      runQuietGitCommand(
+              canonical, nativeGitTimeoutInMs,
+              "rev-parse --verify --quiet " + remoteBranch + "^{commit}");
+      return true;
+    } catch (NativeCommandException e) {
+      // git exits with a non-zero status in case the revision can not be resolved
+      return false;
     }
   }
 
