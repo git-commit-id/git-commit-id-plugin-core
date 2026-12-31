@@ -87,4 +87,13 @@ public interface GitProvider {
 
   AheadBehind getAheadBehind() throws GitCommitIdExecutionException;
 
+  /**
+   * Checks if the commit is part of any branch of a remote repository, as far as the remote-tracking
+   * branches ({@code refs/remotes}) know. They get updated with a fetch first, unless offline.
+   *
+   * @return {@code true} if at least one remote-tracking branch contains the commit
+   * @throws GitCommitIdExecutionException the remote-tracking branches could not be read
+   */
+  boolean isCommitPushed() throws GitCommitIdExecutionException;
+
 }

@@ -119,7 +119,7 @@ public abstract class GitDataProvider implements GitProvider {
    * When set to {@code true}, the plugin will not try to contact any remote repositories.
    * Any operations will only use the local state of the repo.
    * If set to {@code false}, it will execute {@code git fetch} operations e.g. to determine the
-   * {@code ahead} and {@code behind} branch information.
+   * {@code ahead} and {@code behind} branch information or if the commit has been pushed.
    */
   protected boolean offline;
 
@@ -245,7 +245,7 @@ public abstract class GitDataProvider implements GitProvider {
    * When set to {@code true}, the plugin will not try to contact any remote repositories.
    * Any operations will only use the local state of the repo.
    * If set to {@code false}, it will execute {@code git fetch} operations e.g. to determine the
-   * {@code ahead} and {@code behind} branch information.
+   * {@code ahead} and {@code behind} branch information or if the commit has been pushed.
    *
    * @param offline Indicator if the plugin should operate in {@code offline} or {@code online}-mode.
    * @return The {@code GitProvider} with the corresponding Indicator set.
@@ -346,6 +346,8 @@ public abstract class GitDataProvider implements GitProvider {
       SupplierEx<AheadBehind> aheadBehindSupplier = memoize(this::getAheadBehind);
       maybePut(properties, GitCommitPropertyConstant.LOCAL_BRANCH_AHEAD, () -> aheadBehindSupplier.get().ahead());
       maybePut(properties, GitCommitPropertyConstant.LOCAL_BRANCH_BEHIND, () -> aheadBehindSupplier.get().behind());
+      // git.commit.pushed
+      maybePut(properties, GitCommitPropertyConstant.COMMIT_PUSHED, () -> Boolean.toString(isCommitPushed()));
     } finally {
       finalCleanUp();
     }

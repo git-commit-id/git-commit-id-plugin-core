@@ -56,6 +56,7 @@ public class JGitProvider extends GitDataProvider {
   private RevWalk revWalk;
   private RevCommit evalCommit;
   private JGitCommon jGitCommon;
+  private boolean fetched;
 
   @NonNull
   public static JGitProvider on(@NonNull File dotGitDirectory, @NonNull LogInterface log) {
@@ -506,7 +507,31 @@ public class JGitProvider extends GitDataProvider {
     }
   }
 
+  @Override
+  public boolean isCommitPushed() throws GitCommitIdExecutionException {
+    if (!offline) {
+      fetch();
+    }
+    try (RevWalk walk = new RevWalk(git)) {
+      RevCommit commit = walk.parseCommit(evalCommit);
+      for (Ref ref : git.getRefDatabase().getRefsByPrefix(Constants.R_REMOTES)) {
+        RevObject remoteObject = walk.peel(walk.parseAny(ref.getObjectId()));
+        if (remoteObject instanceof RevCommit && walk.isMergedInto(commit, (RevCommit) remoteObject)) {
+          return true;
+        }
+      }
+      return false;
+    } catch (IOException e) {
+      throw new GitCommitIdExecutionException("Failed to check if the commit has been pushed: " + e.getMessage(), e);
+    }
+  }
+
   private void fetch() {
+    if (fetched) {
+      return;
+    }
+    // even when it fails there is no point in trying it again for the next property
+    fetched = true;
     FetchCommand fetchCommand = Git.wrap(git).fetch();
     try {
       fetchCommand.setThin(true).call();

@@ -51,6 +51,24 @@ public class GitCommitPropertyConstant {
    */
   public static final String LOCAL_BRANCH_BEHIND = "local.branch.behind";
   /**
+   * Represents whether the commit is also available in a remote repository ({@code true}), or only
+   * exists locally since it has not been pushed yet ({@code false}).
+   * A commit counts as pushed when any remote-tracking branch contains it, no matter if that is the
+   * upstream of the current branch. It is {@code false} if there is no remote, or if the commit was
+   * only pushed as part of a tag.
+   * Similar to checking if the following command prints anything
+   * <pre>
+   *     git branch --remotes --contains HEAD
+   * </pre>
+   *
+   * <p>
+   *
+   * Note: To obtain the right value for this property this plugin should operate in online mode
+   * ({@code <offline>false</offline>}) so a {@code git fetch} will be performed before retrieval.
+   * In offline mode the value reflects the last time the local repository was synchronized.
+   */
+  public static final String COMMIT_PUSHED = "commit.pushed";
+  /**
    * A working tree is said to be "dirty" if it contains modifications
    * which have not been committed to the current branch.
    */
