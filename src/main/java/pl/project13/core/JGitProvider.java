@@ -22,6 +22,8 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.*;
 import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevObject;
+import org.eclipse.jgit.revwalk.RevTag;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.RevWalkUtils;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
@@ -38,11 +40,15 @@ import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.eclipse.jgit.storage.file.WindowCacheConfig;
 
 public class JGitProvider extends GitDataProvider {
+  private static final Pattern SIGNATURE_HEADER = Pattern.compile(
+      "^-----BEGIN (PGP SIGNATURE|PGP MESSAGE|SSH SIGNATURE|SIGNED MESSAGE)-----", Pattern.MULTILINE);
 
   private File dotGitDirectory;
   private Repository git;
@@ -372,6 +378,52 @@ public class JGitProvider extends GitDataProvider {
       log.debug("Could not count the commits since the closest tag of " + evaluateOnCommit + ": " + t);
     }
     return "";
+  }
+
+  @Override
+  public String getTagMessageFull(String tagName) throws GitCommitIdExecutionException {
+    if (tagName == null || tagName.trim().isEmpty()) {
+      return "";
+    }
+    try (RevWalk walk = new RevWalk(git)) {
+      Ref tagRef = git.exactRef(Constants.R_TAGS + tagName);
+      if (tagRef == null) {
+        log.debug("Could not find the tag " + tagName + " to read its message");
+        return "";
+      }
+      RevObject taggedObject = walk.parseAny(tagRef.getObjectId());
+      walk.parseBody(taggedObject);
+      if (taggedObject instanceof RevTag) {
+        return stripSignature(((RevTag) taggedObject).getFullMessage()).trim();
+      }
+      if (taggedObject instanceof RevCommit) {
+        // a lightweight tag has no message, so use the one of the commit like native git does
+        return ((RevCommit) taggedObject).getFullMessage().trim();
+      }
+      return "";
+    } catch (IOException e) {
+      throw new GitCommitIdExecutionException("Unable to read the message of the tag " + tagName, e);
+    }
+  }
+
+  @Override
+  public String getTagMessageShort(String tagName) throws GitCommitIdExecutionException {
+    // RevTag#getShortMessage might contain the signature (see below), so don't use it
+    String firstParagraph = getTagMessageFull(tagName).split("\\n\\s*\\n", 2)[0];
+    return firstParagraph.replaceAll("\\r?\\n", " ");
+  }
+
+  /**
+   * jgit only removes PGP signatures from the message of a tag, but git can also sign with SSH
+   * keys or X.509 certificates. Like native git, cut the message at the last signature header.
+   */
+  private static String stripSignature(String tagMessage) {
+    int signatureStart = -1;
+    Matcher matcher = SIGNATURE_HEADER.matcher(tagMessage);
+    while (matcher.find()) {
+      signatureStart = matcher.start();
+    }
+    return signatureStart < 0 ? tagMessage : tagMessage.substring(0, signatureStart);
   }
 
   @Override

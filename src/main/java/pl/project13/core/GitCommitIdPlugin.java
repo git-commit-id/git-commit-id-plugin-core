@@ -405,6 +405,8 @@ public class GitCommitIdPlugin {
       historyDependentProperties.add(GitCommitPropertyConstant.COMMIT_SHORT_DESCRIBE);
     }
     historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_NAME);
+    historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_MESSAGE_FULL);
+    historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_MESSAGE_SHORT);
     historyDependentProperties.add(GitCommitPropertyConstant.CLOSEST_TAG_COMMIT_COUNT);
     historyDependentProperties.add(GitCommitPropertyConstant.TOTAL_COMMIT_COUNT);
 

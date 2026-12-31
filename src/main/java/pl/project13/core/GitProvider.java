@@ -62,6 +62,25 @@ public interface GitProvider {
 
   String getClosestTagCommitCount() throws GitCommitIdExecutionException;
 
+  /**
+   * Obtains the full message of the given tag, without the signature of a signed tag.
+   *
+   * @param tagName the short name of the tag (e.g. {@code v1.0.0})
+   * @return the message of an annotated tag, the message of the tagged commit for a lightweight
+   *         tag, or an empty string if there is no such tag
+   * @throws GitCommitIdExecutionException the message could not be read
+   */
+  String getTagMessageFull(String tagName) throws GitCommitIdExecutionException;
+
+  /**
+   * Obtains the subject (the first paragraph, on a single line) of the message of the given tag.
+   *
+   * @param tagName the short name of the tag (e.g. {@code v1.0.0})
+   * @return the subject of the message that {@link #getTagMessageFull(String)} returns
+   * @throws GitCommitIdExecutionException the message could not be read
+   */
+  String getTagMessageShort(String tagName) throws GitCommitIdExecutionException;
+
   String getTotalCommitCount() throws GitCommitIdExecutionException;
 
   void finalCleanUp() throws GitCommitIdExecutionException;

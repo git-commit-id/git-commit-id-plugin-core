@@ -1961,6 +1961,8 @@ public class GitCommitIdPluginIntegrationTest {
         "git.commit.time",
         "git.remote.origin.url",
         "git.closest.tag.name",
+        "git.closest.tag.message.full",
+        "git.closest.tag.message.short",
         "git.closest.tag.commit.count"
     );
   }

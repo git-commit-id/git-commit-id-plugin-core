@@ -217,6 +217,26 @@ public class GitCommitPropertyConstant {
    */
   public static final String CLOSEST_TAG_NAME = "closest.tag.name";
   /**
+   * Represents the full message of the closest available tag, without the signature of a signed tag.
+   * If the closest tag is a lightweight tag (which has no message) this is the message of the tagged commit.
+   * The closest tag may depend on your git describe config that may or may not take lightweight tags into consideration.
+   * Similar to running
+   * <pre>
+   *     git for-each-ref --format='%(contents)' refs/tags/$(git describe --abbrev=0)
+   * </pre>
+   */
+  public static final String CLOSEST_TAG_MESSAGE_FULL = "closest.tag.message.full";
+  /**
+   * Represents the subject of the message of the closest available tag.
+   * If the closest tag is a lightweight tag (which has no message) this is the subject of the tagged commit.
+   * The closest tag may depend on your git describe config that may or may not take lightweight tags into consideration.
+   * Similar to running
+   * <pre>
+   *     git for-each-ref --format='%(contents:subject)' refs/tags/$(git describe --abbrev=0)
+   * </pre>
+   */
+  public static final String CLOSEST_TAG_MESSAGE_SHORT = "closest.tag.message.short";
+  /**
    * Represents the tag on the current commit.
    * Similar to running
    * <pre>
