@@ -70,6 +70,8 @@ public class ShallowCloneTest {
     verify(log).warn(argThat(message -> message.contains("shallow clone")
         && message.contains("git.commit.id.describe")
         && message.contains("git.closest.tag.name")
+        && message.contains("git.closest.tag.message.full")
+        && message.contains("git.closest.tag.message.short")
         && message.contains("git.closest.tag.commit.count")
         && message.contains("git.total.commit.count")
         && message.contains("git fetch --unshallow")));
@@ -88,6 +90,8 @@ public class ShallowCloneTest {
 
     // then the closest tag stays empty, but the reason shows up in the debug log
     assertThat(properties.getProperty("git.closest.tag.name")).isEmpty();
+    assertThat(properties.getProperty("git.closest.tag.message.full")).isEmpty();
+    assertThat(properties.getProperty("git.closest.tag.message.short")).isEmpty();
     assertThat(properties.getProperty("git.closest.tag.commit.count")).isEmpty();
     verify(log, atLeastOnce()).debug(argThat(
         message -> message.startsWith("Could not find the closest tag of")

@@ -333,7 +333,12 @@ public abstract class GitDataProvider implements GitProvider {
       maybePut(properties, GitCommitPropertyConstant.TAGS, this::getTags);
       maybePut(properties, GitCommitPropertyConstant.TAG, this::getTag);
 
-      maybePut(properties,GitCommitPropertyConstant.CLOSEST_TAG_NAME, this::getClosestTagName);
+      // searching the closest tag can be slow, thus only do it once for the name and the messages
+      // (and not at all when all of them are excluded, since maybePut only evaluates included properties)
+      SupplierEx<String> closestTagNameSupplier = memoize(this::getClosestTagName);
+      maybePut(properties,GitCommitPropertyConstant.CLOSEST_TAG_NAME, closestTagNameSupplier);
+      maybePut(properties,GitCommitPropertyConstant.CLOSEST_TAG_MESSAGE_FULL, () -> getTagMessageFull(closestTagNameSupplier.get()));
+      maybePut(properties,GitCommitPropertyConstant.CLOSEST_TAG_MESSAGE_SHORT, () -> getTagMessageShort(closestTagNameSupplier.get()));
       maybePut(properties,GitCommitPropertyConstant.CLOSEST_TAG_COMMIT_COUNT, this::getClosestTagCommitCount);
 
       maybePut(properties,GitCommitPropertyConstant.TOTAL_COMMIT_COUNT, this::getTotalCommitCount);

@@ -445,6 +445,38 @@ public class NativeGitProvider extends GitDataProvider {
   }
 
   @Override
+  public String getTagMessageFull(String tagName) throws GitCommitIdExecutionException {
+    // %(contents) includes the signature of a signed tag, so ask git for the signature as well
+    // (separated by a NUL character, which can't be part of a message) and cut it off
+    String contentsAndSignature = readTag(tagName, "%(contents)%00%(contents:signature)");
+    int separator = contentsAndSignature.indexOf('\0');
+    if (separator < 0) {
+      // without a signature the output ends with the separator, which got trimmed
+      return contentsAndSignature;
+    }
+    String contents = contentsAndSignature.substring(0, separator).trim();
+    String signature = contentsAndSignature.substring(separator + 1).trim();
+    if (contents.endsWith(signature)) {
+      contents = contents.substring(0, contents.length() - signature.length()).trim();
+    }
+    return contents;
+  }
+
+  @Override
+  public String getTagMessageShort(String tagName) throws GitCommitIdExecutionException {
+    return readTag(tagName, "%(contents:subject)");
+  }
+
+  private String readTag(String tagName, String format) throws GitCommitIdExecutionException {
+    if (tagName == null || tagName.trim().isEmpty()) {
+      return "";
+    }
+    return runQuietGitCommand(
+            canonical, nativeGitTimeoutInMs,
+            "for-each-ref --format=" + format + " refs/tags/" + tagName);
+  }
+
+  @Override
   public String getTotalCommitCount() throws GitCommitIdExecutionException {
     String pathSpec = pathFilter != null ? " -- " + pathFilter : "";
     return runQuietGitCommand(
