@@ -153,9 +153,24 @@ public class GitDescribeConfig {
    */
   private boolean forceLongFormat = false;
 
+  /**
+   * Creates a configuration with the defaults of {@code git describe}, except that {@code --always}
+   * is enabled.
+   */
   public GitDescribeConfig() {
   }
 
+  /**
+   * Creates a configuration with the given options.
+   *
+   * @param always whether the abbreviated commit id is used if no tag can be found
+   * @param dirty the suffix that is used if the working tree is dirty
+   * @param match the glob pattern a tag has to match to be considered
+   * @param abbrev the minimum length of the abbreviated commit id, where {@code 0} only shows the
+   *     tag
+   * @param forceLongFormat whether the long format is used even if the commit is tagged
+   * @param tags whether lightweight tags are considered as well
+   */
   public GitDescribeConfig(boolean always, String dirty, String match, Integer abbrev, boolean forceLongFormat, boolean tags) {
     this.always = always;
     this.dirty = dirty;
@@ -165,58 +180,131 @@ public class GitDescribeConfig {
     this.tags = tags;
   }
 
+  /**
+   * Returns whether the abbreviated commit id is used if no tag can be found ({@code --always}).
+   *
+   * @return whether the abbreviated commit id is used if no tag can be found
+   */
   public boolean isAlways() {
     return always;
   }
 
+  /**
+   * Sets whether the abbreviated commit id is used if no tag can be found ({@code --always}).
+   *
+   * @param always whether the abbreviated commit id is used if no tag can be found
+   */
   public void setAlways(boolean always) {
     this.always = always;
   }
 
+  /**
+   * Returns the suffix that is used if the working tree is dirty ({@code --dirty}).
+   *
+   * @return the suffix that is used if the working tree is dirty
+   */
   public String getDirty() {
     return dirty;
   }
 
+  /**
+   * Sets the suffix that is used if the working tree is dirty ({@code --dirty}).
+   *
+   * @param dirty the suffix that is used if the working tree is dirty
+   */
   public void setDirty(String dirty) {
     this.dirty = dirty;
   }
 
+  /**
+   * Returns the glob pattern a tag has to match to be considered ({@code --match}).
+   *
+   * @return the glob pattern a tag has to match to be considered
+   */
   public String getMatch() {
     return match;
   }
 
+  /**
+   * Sets the glob pattern a tag has to match to be considered ({@code --match}).
+   *
+   * @param match the glob pattern a tag has to match to be considered
+   */
   public void setMatch(String match) {
     this.match = match;
   }
 
+  /**
+   * Returns the minimum length of the abbreviated commit id, where {@code 0} only shows the tag
+   * ({@code --abbrev}).
+   *
+   * @return the minimum length of the abbreviated commit id, where {@code 0} only shows the tag
+   */
   public int getAbbrev() {
     return abbrev;
   }
 
+  /**
+   * Sets the minimum length of the abbreviated commit id, where {@code 0} only shows the tag
+   * ({@code --abbrev}).
+   *
+   * @param abbrev the minimum length of the abbreviated commit id, where {@code 0} only shows the
+   *     tag
+   */
   public void setAbbrev(int abbrev) {
     this.abbrev = abbrev;
   }
 
+  /**
+   * Returns whether {@code git describe} is not used at all.
+   *
+   * @return whether {@code git describe} is not used at all
+   */
   public boolean isSkip() {
     return skip;
   }
 
+  /**
+   * Sets whether {@code git describe} is not used at all.
+   *
+   * @param skip whether {@code git describe} is not used at all
+   */
   public void setSkip(boolean skip) {
     this.skip = skip;
   }
 
+  /**
+   * Returns whether the long format is used even if the commit is tagged ({@code --long}).
+   *
+   * @return whether the long format is used even if the commit is tagged
+   */
   public boolean getForceLongFormat() {
     return forceLongFormat;
   }
 
+  /**
+   * Sets whether the long format is used even if the commit is tagged ({@code --long}).
+   *
+   * @param forceLongFormat whether the long format is used even if the commit is tagged
+   */
   public void setForceLongFormat(boolean forceLongFormat) {
     this.forceLongFormat = forceLongFormat;
   }
 
+  /**
+   * Returns whether lightweight tags are considered as well ({@code --tags}).
+   *
+   * @return whether lightweight tags are considered as well
+   */
   public boolean getTags() {
     return tags;
   }
 
+  /**
+   * Sets whether lightweight tags are considered as well ({@code --tags}).
+   *
+   * @param tags whether lightweight tags are considered as well
+   */
   public void setTags(boolean tags) {
     this.tags = tags;
   }

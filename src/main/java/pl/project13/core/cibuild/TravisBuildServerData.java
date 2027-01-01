@@ -24,6 +24,7 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on Travis CI. */
 public class TravisBuildServerData extends BuildServerDataProvider {
 
   TravisBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class TravisBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on Travis CI.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Travis specific environment variable; false otherwise
    * @see <a href=https://docs.travis-ci.com/user/environment-variables/#Default-Environment-Variables>Travis</a>

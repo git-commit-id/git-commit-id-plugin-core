@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on Bitbucket Pipelines. */
 public class BitbucketBuildServerData extends BuildServerDataProvider {
 
   BitbucketBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -32,6 +33,8 @@ public class BitbucketBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on Bitbucket Pipelines.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Bitbucket specific environment variable; false otherwise
    * @see <a href="https://support.atlassian.com/bitbucket-cloud/docs/variables-and-secrets/">Bitbucket Variables</a>

@@ -27,6 +27,7 @@ import java.nio.charset.Charset;
 import java.util.Comparator;
 import java.util.Properties;
 
+/** Writes the collected properties to a file. */
 public class PropertiesFileGenerator {
 
   private LogInterface log;
@@ -35,6 +36,15 @@ public class PropertiesFileGenerator {
   private String prefixDot;
   private String projectName;
 
+  /**
+   * Creates a new generator.
+   *
+   * @param log the logger to use
+   * @param buildFileChangeListener gets informed when the file was written, may be {@code null}
+   * @param propertiesOutputFormat the format of the file
+   * @param prefixDot the prefix of all properties including the trailing dot, e.g. {@code git.}
+   * @param projectName the name of the project, which is only used in log and error messages
+   */
   public PropertiesFileGenerator(LogInterface log, BuildFileChangeListener buildFileChangeListener, CommitIdPropertiesOutputFormat propertiesOutputFormat, String prefixDot, String projectName) {
     this.log = log;
     this.buildFileChangeListener = buildFileChangeListener;
@@ -43,6 +53,19 @@ public class PropertiesFileGenerator {
     this.projectName = projectName;
   }
 
+  /**
+   * Writes the properties to a file, unless the existing file is still up-to-date. A different
+   * build time alone does not count as a change.
+   *
+   * @param localProperties the properties to write
+   * @param projectDir the directory a relative {@code propsFile} is resolved against
+   * @param propsFile the file to write
+   * @param sourceCharset the encoding of the file. It is ignored for the format {@link
+   *     CommitIdPropertiesOutputFormat#PROPERTIES}, which always uses UTF-8.
+   * @param escapeUnicode whether non-ASCII characters are escaped, which is only supported for the
+   *     format {@link CommitIdPropertiesOutputFormat#PROPERTIES}
+   * @throws GitCommitIdExecutionException the file could not be written
+   */
   public void maybeGeneratePropertiesFile(
           @NonNull Properties localProperties,
           File projectDir,
@@ -91,6 +114,12 @@ public class PropertiesFileGenerator {
     }
   }
 
+  /**
+   * Creates an empty set of properties that is sorted by key, so that the generated file is
+   * reproducible.
+   *
+   * @return the new properties
+   */
   public static OrderedProperties createOrderedProperties() {
     return new OrderedProperties.OrderedPropertiesBuilder()
             .withSuppressDateInComment(true)
@@ -99,7 +128,11 @@ public class PropertiesFileGenerator {
   }
 
   /**
-   * Used for up-to-date checks in maven plugin
+   * Determines the location of the generated file. Also used for up-to-date checks in maven plugin.
+   *
+   * @param projectDir the directory a relative {@code propsFile} is resolved against
+   * @param propsFile the configured file
+   * @return {@code propsFile} if it is absolute, otherwise its location inside of {@code projectDir}
    */
   public static File craftPropertiesOutputFile(File projectDir, File propsFile) {
     File returnPath;

@@ -24,6 +24,7 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on GitLab CI. */
 public class GitlabBuildServerData extends BuildServerDataProvider {
 
   GitlabBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class GitlabBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on GitLab CI.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Gitlab specific environment variable; false otherwise
    * @see <a href="https://docs.gitlab.com/ce/ci/variables/predefined_variables.html">GitlabCIVariables</a>

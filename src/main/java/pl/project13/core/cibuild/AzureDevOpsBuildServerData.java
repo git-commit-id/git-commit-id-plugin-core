@@ -24,6 +24,7 @@ import pl.project13.core.GitCommitPropertyConstant;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on Azure DevOps. */
 public class AzureDevOpsBuildServerData extends BuildServerDataProvider {
 
   AzureDevOpsBuildServerData(@NonNull LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class AzureDevOpsBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on Azure DevOps.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Azure specific environment variable; false otherwise
    * @see <a href="https://docs.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops&tabs=yaml#build-variables">Azure DevOps - Build variables</a>

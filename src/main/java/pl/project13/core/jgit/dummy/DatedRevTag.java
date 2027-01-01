@@ -23,22 +23,45 @@ import org.eclipse.jgit.revwalk.RevTag;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+/** A tag with its date, which allows to sort multiple tags of the same commit. */
 public class DatedRevTag {
 
+  /** The id of the tag object, or of the commit for a lightweight tag. */
   public final AnyObjectId id;
+  /** The name of the tag. */
   public final String tagName;
+  /** The date of the tag, or a date in the distant past if it has none. */
   public final Instant date;
 
+  /**
+   * Creates an instance for an annotated tag.
+   *
+   * @param tag the tag
+   */
   public DatedRevTag(RevTag tag) {
     this(tag.getId(), tag.getTagName(), tag.getTaggerIdent() != null
                     ? tag.getTaggerIdent().getWhen().toInstant()
                     : nowMinusYears(1900));
   }
 
+  /**
+   * Creates an instance for a lightweight tag, which has no date. It is considered to be older than
+   * any annotated tag.
+   *
+   * @param id the id of the tagged commit
+   * @param tagName the name of the tag
+   */
   public DatedRevTag(AnyObjectId id, String tagName) {
     this(id, tagName, nowMinusYears(2000));
   }
 
+  /**
+   * Creates an instance with a given date.
+   *
+   * @param id the id of the tag object or commit
+   * @param tagName the name of the tag
+   * @param date the date of the tag
+   */
   public DatedRevTag(AnyObjectId id, String tagName, Instant date) {
     this.id = id;
     this.tagName = tagName;

@@ -22,14 +22,28 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
+/**
+ * An immutable pair of two values.
+ *
+ * @param <A> the type of the first value
+ * @param <B> the type of the second value
+ */
 public class Pair<A, B> {
 
+  /** The first value. */
   @NonNull
   public final A first;
 
+  /** The second value. */
   @NonNull
   public final B second;
 
+  /**
+   * Creates a new pair.
+   *
+   * @param first the first value, must not be {@code null}
+   * @param second the second value, must not be {@code null}
+   */
   @SuppressWarnings("ConstantConditions")
   public Pair(A first, B second) {
     Objects.requireNonNull(first, "The first parameter must not be null.");
@@ -39,6 +53,15 @@ public class Pair<A, B> {
     this.second = second;
   }
 
+  /**
+   * Creates a new pair.
+   *
+   * @param <A> the type of the first value
+   * @param <B> the type of the second value
+   * @param first the first value, must not be {@code null}
+   * @param second the second value, must not be {@code null}
+   * @return the new pair
+   */
   @NonNull
   public static <A, B> Pair<A, B> of(A first, B second) {
     return new Pair<>(first, second);

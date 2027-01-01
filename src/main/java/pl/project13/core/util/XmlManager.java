@@ -29,7 +29,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Properties;
 
+/** Reads and writes properties as XML. */
 public class XmlManager {
+  /** Creates a new instance. Not needed, since all methods are static. */
+  public XmlManager() {
+  }
+
+  /**
+   * Writes the properties as XML.
+   *
+   * @param outputStream the stream to write to, which gets closed
+   * @param sortedLocalProperties the properties to write
+   * @param sourceCharset the encoding to use
+   * @throws IOException the properties could not be written
+   */
   protected static void dumpXml(OutputStream outputStream, OrderedProperties sortedLocalProperties, Charset sourceCharset) throws IOException {
     /*
     TODO get rid of custom indents and use
@@ -66,6 +79,14 @@ public class XmlManager {
 
   }
 
+  /**
+   * Reads the properties from a XML file.
+   *
+   * @param xmlFile the file to read
+   * @param sourceCharset the encoding of the file
+   * @return the properties of the file
+   * @throws CannotReadFileException the file could not be read or has a different format
+   */
   protected static Properties readXmlProperties(@NonNull File xmlFile, Charset sourceCharset) throws CannotReadFileException {
     Properties retVal = new Properties();
 

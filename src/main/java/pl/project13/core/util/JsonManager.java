@@ -32,7 +32,20 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Properties;
 
+/** Reads and writes properties as JSON. */
 public class JsonManager {
+  /** Creates a new instance. Not needed, since all methods are static. */
+  public JsonManager() {
+  }
+
+  /**
+   * Writes the properties as JSON.
+   *
+   * @param outputStream the stream to write to, which gets closed
+   * @param sortedLocalProperties the properties to write
+   * @param sourceCharset the encoding to use
+   * @throws IOException the properties could not be written
+   */
   protected static void dumpJson(OutputStream outputStream, OrderedProperties sortedLocalProperties, Charset sourceCharset) throws IOException {
     JsonGeneratorFactory jgf = Json.createGeneratorFactory(
             Collections.singletonMap(JsonGenerator.PRETTY_PRINTING, true));
@@ -50,6 +63,14 @@ public class JsonManager {
 
   }
 
+  /**
+   * Reads the properties from a JSON file.
+   *
+   * @param jsonFile the file to read
+   * @param sourceCharset the encoding of the file
+   * @return the properties of the file
+   * @throws CannotReadFileException the file could not be read or has a different format
+   */
   protected static Properties readJsonProperties(@NonNull File jsonFile, Charset sourceCharset) throws CannotReadFileException {
     Properties retVal = new Properties();
     try (FileInputStream fis = new FileInputStream(jsonFile)) {

@@ -23,7 +23,17 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/**
+ * Used when the build does not run on a known build server. Provides neither a build number nor a
+ * branch.
+ */
 public class UnknownBuildServerData extends BuildServerDataProvider {
+  /**
+   * Creates a new instance.
+   *
+   * @param log the logger to use
+   * @param env the current system environment variables
+   */
   public UnknownBuildServerData(@NonNull LogInterface log, @NonNull Map<String, String> env) {
     super(log, env);
   }

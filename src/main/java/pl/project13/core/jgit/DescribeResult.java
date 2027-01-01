@@ -48,16 +48,36 @@ public class DescribeResult {
 
   private ObjectReader objectReader;
 
+  /** A result without any information. */
   public static final DescribeResult EMPTY = new DescribeResult("");
 
+  /**
+   * Creates a result for a commit that is tagged, in a clean repository.
+   *
+   * @param tagName the name of the closest tag
+   */
   public DescribeResult(@NonNull String tagName) {
     this(tagName, false, Optional.empty());
   }
 
+  /**
+   * Creates a result for a commit with a reachable tag, in a clean repository.
+   *
+   * @param objectReader used to abbreviate the commit id
+   * @param tagName the name of the closest tag
+   * @param commitsAwayFromTag the number of commits since the tag
+   * @param commitId the id of the described commit
+   */
   public DescribeResult(@NonNull ObjectReader objectReader, String tagName, int commitsAwayFromTag, @NonNull ObjectId commitId) {
     this(objectReader, tagName, commitsAwayFromTag, commitId, false, Optional.empty(), false);
   }
 
+  /**
+   * Creates a result for a commit without a reachable tag, in a clean repository.
+   *
+   * @param objectReader used to abbreviate the commit id
+   * @param commitId the id of the described commit
+   */
   public DescribeResult(@NonNull ObjectReader objectReader, @NonNull ObjectId commitId) {
     this.objectReader = objectReader;
 
@@ -65,10 +85,31 @@ public class DescribeResult {
     this.abbreviatedObjectId = createAbbreviatedCommitId(objectReader, commitId, this.abbrev);
   }
 
+  /**
+   * Creates a result for a commit with a reachable tag.
+   *
+   * @param objectReader used to abbreviate the commit id
+   * @param tagName the name of the closest tag
+   * @param commitsAwayFromTag the number of commits since the tag
+   * @param commitId the id of the described commit
+   * @param dirty whether the repository is in "dirty" state
+   * @param dirtyMarker the suffix that is used if the repository is in "dirty" state
+   */
   public DescribeResult(@NonNull ObjectReader objectReader, String tagName, int commitsAwayFromTag, ObjectId commitId, boolean dirty, String dirtyMarker) {
     this(objectReader, tagName, commitsAwayFromTag, commitId, dirty, Optional.of(dirtyMarker), false);
   }
 
+  /**
+   * Creates a result for a commit with a reachable tag and allows to force the long format.
+   *
+   * @param objectReader used to abbreviate the commit id
+   * @param tagName the name of the closest tag
+   * @param commitsAwayFromTag the number of commits since the tag
+   * @param commitId the id of the described commit
+   * @param dirty whether the repository is in "dirty" state
+   * @param dirtyMarker the suffix that is used if the repository is in "dirty" state
+   * @param forceLongFormat whether the long format is used even if the commit is tagged
+   */
   public DescribeResult(@NonNull ObjectReader objectReader, String tagName, int commitsAwayFromTag, ObjectId commitId, boolean dirty, Optional<String> dirtyMarker, boolean forceLongFormat) {
     this(objectReader, commitId, dirty, dirtyMarker);
     this.tagName = Optional.of(tagName);
@@ -76,6 +117,14 @@ public class DescribeResult {
     this.forceLongFormat = forceLongFormat;
   }
 
+  /**
+   * Creates a result for a commit without a reachable tag.
+   *
+   * @param objectReader used to abbreviate the commit id
+   * @param commitId the id of the described commit
+   * @param dirty whether the repository is in "dirty" state
+   * @param dirtyMarker the suffix that is used if the repository is in "dirty" state
+   */
   public DescribeResult(@NonNull ObjectReader objectReader, @NonNull ObjectId commitId, boolean dirty, @NonNull Optional<String> dirtyMarker) {
     this.objectReader = objectReader;
 
@@ -86,12 +135,26 @@ public class DescribeResult {
     this.dirtyMarker = dirtyMarker.orElse("");
   }
 
+  /**
+   * Creates a result for a commit that is tagged.
+   *
+   * @param tagName the name of the closest tag
+   * @param dirty whether the repository is in "dirty" state
+   * @param dirtyMarker the suffix that is used if the repository is in "dirty" state
+   */
   public DescribeResult(@NonNull String tagName, boolean dirty, @NonNull Optional<String> dirtyMarker) {
     this.tagName = Optional.of(tagName);
     this.dirty = dirty;
     this.dirtyMarker = dirtyMarker.orElse("");
   }
 
+  /**
+   * Changes the length of the abbreviated commit id of this result.
+   *
+   * @param n the minimum length, where {@code 0} hides the number of commits and the commit id
+   * @return this result, to allow fluent configuration
+   * @throws IllegalArgumentException if the length is negative
+   */
   @NonNull
   public DescribeResult withCommitIdAbbrev(int n) {
     if (n < 0) {
@@ -145,6 +208,12 @@ public class DescribeResult {
     return abbrev == 0;
   }
 
+  /**
+   * Returns the number of commits since the tag as it appears in the output.
+   *
+   * @return the number of commits, or {@code null} if it is {@code 0} and the long format is not
+   *     forced
+   */
   @Nullable
   public String commitsAwayFromTag() {
     if (forceLongFormat) {
@@ -153,6 +222,11 @@ public class DescribeResult {
     return commitsAwayFromTag == 0 ? null : String.valueOf(commitsAwayFromTag);
   }
 
+  /**
+   * Returns the suffix for a repository in "dirty" state.
+   *
+   * @return the suffix, or an empty string if the repository is clean
+   */
   @Nullable
   public String dirtyMarker() {
     return dirty ? dirtyMarker : "";
@@ -223,11 +297,21 @@ public class DescribeResult {
     }
   }
 
+  /**
+   * Returns the full id of the described commit.
+   *
+   * @return the commit id, or {@code null} if it is unknown
+   */
   @Nullable
   public ObjectId commitObjectId() {
     return commitId.orElse(null);
   }
 
+  /**
+   * Returns the name of the closest tag.
+   *
+   * @return the name of the tag, or {@code null} if there is none
+   */
   @Nullable
   public String tag() {
     return tagName.orElse(null);

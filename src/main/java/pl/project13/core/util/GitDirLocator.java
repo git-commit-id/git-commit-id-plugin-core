@@ -67,6 +67,8 @@ public class GitDirLocator {
    *     ${project.basedir}/.git}
    * @return A valid .git directory, or {@code null} if none could be found under the user specified
    *     location or within the project or it's reactor projects.
+   * @throws GitCommitIdExecutionException if no directory could be found and the process should fail
+   *     in that case
    */
   @Nullable
   public File lookupGitDirectory(@NonNull File manuallyConfiguredDir) throws GitCommitIdExecutionException {

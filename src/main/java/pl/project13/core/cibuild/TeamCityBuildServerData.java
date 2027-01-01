@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on TeamCity. */
 public class TeamCityBuildServerData extends BuildServerDataProvider {
 
   private final Properties teamcitySystemProperties = new Properties();
@@ -43,6 +44,8 @@ public class TeamCityBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on TeamCity.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the TeamCity specific environment variable; false otherwise
    * @see <a href=https://confluence.jetbrains.com/display/TCD18/Predefined+Build+Parameters#PredefinedBuildParameters-ServerBuildProperties>TeamCity</a>

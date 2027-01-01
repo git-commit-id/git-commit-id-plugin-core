@@ -24,6 +24,7 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on CircleCI. */
 public class CircleCiBuildServerData extends BuildServerDataProvider {
 
   CircleCiBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class CircleCiBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on CircleCI.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Circle CI specific environment variable; false otherwise
    * @see <a href="https://circleci.com/docs/2.0/env-vars/#built-in-environment-variables">CircleCIBuiltInVariables</a>

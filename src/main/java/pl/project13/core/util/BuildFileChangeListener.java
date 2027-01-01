@@ -22,6 +22,7 @@ import org.jspecify.annotations.NonNull;
 import java.io.File;
 import java.util.EventListener;
 
+/** Gets informed when the plugin changed a file, e.g. to refresh it inside of an IDE. */
 public interface BuildFileChangeListener extends EventListener {
   /**
    * Event will be fired when then {@link pl.project13.core.PropertiesFileGenerator} changed the output file.
