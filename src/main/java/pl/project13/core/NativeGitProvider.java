@@ -38,6 +38,8 @@ public class NativeGitProvider extends GitDataProvider {
 
   private transient ProcessRunner runner;
 
+  private boolean fetched;
+
   final File dotGitDirectory;
 
   final long nativeGitTimeoutInMs;
@@ -692,7 +694,7 @@ public class NativeGitProvider extends GitDataProvider {
         return AheadBehind.NO_REMOTE;
       }
       if (!offline) {
-        fetch(remoteBranch.get());
+        fetch(remoteBranch.get().replaceFirst("/", " "));
       }
       if (!remoteBranchExists(remoteBranch.get())) {
         // the branch is configured to track a branch that does not exist (anymore),
@@ -711,6 +713,35 @@ public class NativeGitProvider extends GitDataProvider {
     } catch (Exception e) {
       throw new GitCommitIdExecutionException("Failed to read ahead behind count: " + e.getMessage(), e);
     }
+  }
+
+  @Override
+  public boolean isCommitPushed() throws GitCommitIdExecutionException {
+    String commitId = getCommitId();
+    Optional<String> remoteBranch = remoteBranch();
+    if (!offline && remoteBranch.isPresent()) {
+      fetch(remoteBranch.get().replaceFirst("/", " "));
+    }
+    if (isInRemoteTrackingBranch(commitId)) {
+      return true;
+    }
+    if (offline || remoteBranch.isPresent() || !hasRemote()) {
+      return false;
+    }
+    // without an upstream branch (e.g. a new branch or a detached HEAD) the commit might
+    // be part of any branch, so ask git to update all branches of the default remote
+    fetch("");
+    return isInRemoteTrackingBranch(commitId);
+  }
+
+  private boolean isInRemoteTrackingBranch(String commitId) throws GitCommitIdExecutionException {
+    return !runQuietGitCommand(
+            canonical, nativeGitTimeoutInMs,
+            "for-each-ref --count=1 --format=%(refname) --contains " + commitId + " refs/remotes").isEmpty();
+  }
+
+  private boolean hasRemote() throws GitCommitIdExecutionException {
+    return !runQuietGitCommand(canonical, nativeGitTimeoutInMs, "remote").isEmpty();
   }
 
   private Optional<String> remoteBranch() {
@@ -743,11 +774,16 @@ public class NativeGitProvider extends GitDataProvider {
     }
   }
 
-  private void fetch(String remoteBranch) {
+  private void fetch(String remoteAndBranch) {
+    if (fetched) {
+      return;
+    }
+    // even when it fails there is no point in trying it again for the next property
+    fetched = true;
     try {
       runQuietGitCommand(
               canonical, nativeGitTimeoutInMs,
-              "fetch " + remoteBranch.replaceFirst("/", " "));
+              "fetch " + remoteAndBranch);
     } catch (Exception e) {
       log.error("Failed to execute fetch", e);
     }
