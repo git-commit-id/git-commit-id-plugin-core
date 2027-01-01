@@ -30,6 +30,10 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.function.Supplier;
 
+/**
+ * Provides the properties that describe the build. The subclasses read the details that are
+ * specific to a build server from its environment variables.
+ */
 public abstract class BuildServerDataProvider {
   final LogInterface log;
   final Map<String, String> env;
@@ -39,8 +43,11 @@ public abstract class BuildServerDataProvider {
   private List<String> excludeProperties = null;
   private List<String> includeOnlyProperties = null;
   private Map<String, Supplier<String>> additionalProperties = new HashMap<>();
+  /** Prefix of the full name of a git branch. */
   protected static final String BRANCH_REF_PREFIX = "refs/heads/";
+  /** Prefix of the full name of the git reference of a pull request. */
   protected static final String PULL_REQUEST_REF_PREFIX = "refs/pull/";
+  /** Prefix of the full name of a git tag. */
   protected static final String TAG_REF_PREFIX = "refs/tags/";
 
   BuildServerDataProvider(@NonNull LogInterface log, @NonNull Map<String, String> env) {
@@ -48,31 +55,69 @@ public abstract class BuildServerDataProvider {
     this.env = env;
   }
 
+  /**
+   * Sets the format of the build time.
+   *
+   * @param dateFormat a valid {@link SimpleDateFormat} pattern
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setDateFormat(@NonNull String dateFormat) {
     this.dateFormat = dateFormat;
     return this;
   }
 
+  /**
+   * Sets the time zone of the build time.
+   *
+   * @param dateFormatTimeZone the id of the time zone, see {@link TimeZone#getTimeZone(String)}
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setDateFormatTimeZone(@NonNull String dateFormatTimeZone) {
     this.dateFormatTimeZone = dateFormatTimeZone;
     return this;
   }
 
+  /**
+   * Sets the prefix of all generated properties.
+   *
+   * @param prefixDot the prefix including the trailing dot, e.g. {@code git.}
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setPrefixDot(@NonNull String prefixDot) {
     this.prefixDot = prefixDot;
     return this;
   }
 
+  /**
+   * Sets which properties should not be generated. Overrules the included properties.
+   *
+   * @param excludeProperties regular expressions for the full property names
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setExcludeProperties(List<String> excludeProperties) {
     this.excludeProperties = excludeProperties;
     return this;
   }
 
+  /**
+   * Sets which properties should be generated.
+   *
+   * @param includeOnlyProperties regular expressions for the full property names. All properties
+   *     are generated if it is {@code null} or empty.
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setIncludeOnlyProperties(List<String> includeOnlyProperties) {
     this.includeOnlyProperties = includeOnlyProperties;
     return this;
   }
 
+  /**
+   * Sets properties that should be generated in addition to the ones of the build server.
+   *
+   * @param additionalProperties the names of the properties without the prefix, and how to
+   *     determine their values
+   * @return this provider, to allow fluent configuration
+   */
   public BuildServerDataProvider setAdditionalProperties(Map<String, Supplier<String>> additionalProperties) {
     this.additionalProperties = additionalProperties;
     return this;
@@ -119,6 +164,13 @@ public abstract class BuildServerDataProvider {
     return new UnknownBuildServerData(log, env);
   }
 
+  /**
+   * Adds all properties that describe the build: time, version, host and build number.
+   *
+   * @param properties the properties to add the results to
+   * @param reproducibleBuildOutputTimestamp the build time to use, or {@code null} for the current
+   *     time
+   */
   public void loadBuildData(@NonNull Properties properties, @Nullable Date reproducibleBuildOutputTimestamp) {
     loadBuildVersionAndTimeData(properties, reproducibleBuildOutputTimestamp);
     loadBuildHostData(properties);
@@ -135,6 +187,8 @@ public abstract class BuildServerDataProvider {
   abstract void loadBuildNumber(@NonNull Properties properties);
 
   /**
+   * Obtains the name of the branch that is being built from the environment variables.
+   *
    * @return the branch name provided by the server or an empty string
    */
   public abstract String getBuildBranch();
@@ -175,6 +229,14 @@ public abstract class BuildServerDataProvider {
     maybePut(properties, GitCommitPropertyConstant.BUILD_HOST, buildHostSupplier);
   }
 
+  /**
+   * Adds a property, unless it already exists or is not wanted according to the configured include
+   * and exclude rules. The value is only determined when it is needed.
+   *
+   * @param properties the properties to add the result to
+   * @param key the name of the property without the prefix
+   * @param supplier determines the value of the property
+   */
   protected void maybePut(@NonNull Properties properties, @NonNull String key, Supplier<String> supplier) {
     String keyWithPrefix = prefixDot + key;
     if (properties.stringPropertyNames().contains(keyWithPrefix)) {

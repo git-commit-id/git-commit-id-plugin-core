@@ -28,7 +28,19 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Properties;
 
+/** Reads and writes properties in the format of {@link Properties}. */
 public class PropertyManager {
+  /** Creates a new instance. Not needed, since all methods are static. */
+  public PropertyManager() {
+  }
+
+  /**
+   * Sets a property. The key is used as it is, no prefix gets added.
+   *
+   * @param properties the properties to change
+   * @param key the full name of the property
+   * @param value the value, where {@code null} is replaced with {@code Unknown}
+   */
   public static void putWithoutPrefix(@NonNull Properties properties, String key, String value) {
     if (!isNotEmpty(value)) {
       value = "Unknown";
@@ -40,12 +52,27 @@ public class PropertyManager {
     return null != value && !" ".equals(value.trim().replaceAll(" ", ""));
   }
 
+  /**
+   * Reads the properties from an UTF-8 encoded file.
+   *
+   * @param propertiesFile the file to read
+   * @return the properties of the file
+   * @throws CannotReadFileException the file could not be read
+   */
   protected static Properties readProperties(@NonNull File propertiesFile) throws CannotReadFileException {
     // dumpProperties always writes UTF-8 (a file with escaped unicode is plain ASCII which is a
     // subset of UTF-8), hence read it with the same charset
     return PropertyManager.readProperties(propertiesFile, StandardCharsets.UTF_8);
   }
 
+  /**
+   * Reads the properties from a file.
+   *
+   * @param propertiesFile the file to read
+   * @param charset the encoding of the file
+   * @return the properties of the file
+   * @throws CannotReadFileException the file could not be read
+   */
   protected static Properties readProperties(@NonNull File propertiesFile, @NonNull Charset charset) throws CannotReadFileException {
     try (FileInputStream fis = new FileInputStream(propertiesFile);
          InputStreamReader reader = new InputStreamReader(fis, charset)) {
@@ -57,6 +84,14 @@ public class PropertyManager {
     }
   }
 
+  /**
+   * Writes the properties in the format of {@link Properties}, always encoded as UTF-8.
+   *
+   * @param outputStream the stream to write to, which gets closed
+   * @param sortedLocalProperties the properties to write
+   * @param escapeUnicode whether non-ASCII characters are escaped
+   * @throws IOException the properties could not be written
+   */
   protected static void dumpProperties(OutputStream outputStream, OrderedProperties sortedLocalProperties, boolean escapeUnicode) throws IOException {
     try (Writer outputWriter = new OutputStreamWriter(outputStream, StandardCharsets.UTF_8)) {
       // use the OrderedProperties.store(Writer, ...)-method to avoid illegal reflective access warning

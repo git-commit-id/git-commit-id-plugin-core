@@ -368,6 +368,13 @@ public abstract class GitDataProvider implements GitProvider {
     }
   }
 
+  /**
+   * Adds {@link GitCommitPropertyConstant#COMMIT_SHORT_DESCRIBE}, which is derived from the already
+   * collected {@link GitCommitPropertyConstant#COMMIT_DESCRIBE}. Does nothing if that is missing.
+   *
+   * @param properties the properties to read from and to add the result to
+   * @throws GitCommitIdExecutionException never thrown by the default implementation
+   */
   protected void loadShortDescribe(@NonNull Properties properties) throws GitCommitIdExecutionException {
     //removes git hash part from describe
     String commitDescribe = properties.getProperty(prefixDot + GitCommitPropertyConstant.COMMIT_DESCRIBE);
@@ -418,6 +425,11 @@ public abstract class GitDataProvider implements GitProvider {
     }
   }
 
+  /**
+   * Creates the formatter for all dates, based on the configured date format and time zone.
+   *
+   * @return a new formatter. It uses the default time zone if none is configured.
+   */
   protected SimpleDateFormat getSimpleDateFormatWithTimeZone() {
     SimpleDateFormat smf = new SimpleDateFormat(dateFormat);
     if (dateFormatTimeZone != null) {
@@ -426,6 +438,15 @@ public abstract class GitDataProvider implements GitProvider {
     return smf;
   }
 
+  /**
+   * Adds a property, unless it already exists or is not wanted according to the configured include
+   * and exclude rules. The value is only determined when it is needed.
+   *
+   * @param properties the properties to add the result to
+   * @param key the name of the property without the prefix
+   * @param value determines the value of the property
+   * @throws GitCommitIdExecutionException the value could not be determined
+   */
   protected void maybePut(@NonNull Properties properties, String key, SupplierEx<String> value)
           throws GitCommitIdExecutionException {
     String keyWithPrefix = prefixDot + key;
@@ -447,9 +468,22 @@ public abstract class GitDataProvider implements GitProvider {
    */
   @FunctionalInterface
   public interface SupplierEx<T> {
+    /**
+     * Determines the result.
+     *
+     * @return the result
+     * @throws GitCommitIdExecutionException the result could not be determined
+     */
     T get() throws GitCommitIdExecutionException;
   }
 
+  /**
+   * Wraps a supplier, so that it is evaluated on first use and at most once if it succeeds.
+   *
+   * @param <T> the type of the result
+   * @param delegate the supplier whose result should be remembered
+   * @return a supplier that returns the remembered result
+   */
   public static <T> SupplierEx<T> memoize(SupplierEx<T> delegate) {
     final AtomicBoolean retrived = new AtomicBoolean(false);
     final AtomicReference<T> value = new AtomicReference<>();

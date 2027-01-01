@@ -41,14 +41,28 @@ import pl.project13.core.git.GitDescribeConfig;
 import pl.project13.core.log.LogInterface;
 import pl.project13.core.util.Pair;
 
+/** Helper methods to find tags and commits with JGit. */
 public class JGitCommon {
 
   private final LogInterface log;
 
+  /**
+   * Creates a new instance.
+   *
+   * @param log the logger to use
+   */
   public JGitCommon(LogInterface log) {
     this.log = log;
   }
 
+  /**
+   * Finds all tags that contain the given commit.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param objectId the id of the commit
+   * @return the short names of the tags
+   * @throws GitAPIException the tags could not be read
+   */
   public Collection<String> getTags(Repository repo, final ObjectId objectId) throws GitAPIException {
     try (Git git = Git.wrap(repo)) {
       try (RevWalk walk = new RevWalk(repo)) {
@@ -78,6 +92,14 @@ public class JGitCommon {
             .collect(Collectors.toList());
   }
 
+  /**
+   * Finds all tags that directly reference the given object.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param objectId the id of the object
+   * @return the short names of the tags
+   * @throws GitAPIException the tags could not be read
+   */
   public Collection<String> getTag(Repository repo, final ObjectId objectId) throws GitAPIException {
     try (Git git = Git.wrap(repo)) {
       Collection<String> tags = getTagsOnObjectId(git, objectId);
@@ -102,6 +124,16 @@ public class JGitCommon {
             .collect(Collectors.toList());
   }
 
+  /**
+   * Finds the closest tag that is reachable from the given commit.
+   *
+   * @param evaluateOnCommit the commit to start from
+   * @param repo the {@link Repository} to read from
+   * @param gitDescribe defines which tags are considered. Only annotated tags are if it is {@code
+   *     null}.
+   * @return the short name of the tag
+   * @throws IllegalStateException if no matching tag is reachable
+   */
   public String getClosestTagName(@NonNull String evaluateOnCommit, @NonNull Repository repo, GitDescribeConfig gitDescribe) {
     // TODO: Why does some tests fail when it gets headCommit from JGitprovider?
     RevCommit headCommit = findEvalCommitObjectId(evaluateOnCommit, repo);
@@ -109,6 +141,16 @@ public class JGitCommon {
     return pair.second;
   }
 
+  /**
+   * Counts the commits between the given commit and the closest tag that is reachable from it.
+   *
+   * @param evaluateOnCommit the commit to start from
+   * @param repo the {@link Repository} to read from
+   * @param gitDescribe defines which tags are considered. Only annotated tags are if it is {@code
+   *     null}.
+   * @return the number of commits
+   * @throws IllegalStateException if no matching tag is reachable
+   */
   public String getClosestTagCommitCount(@NonNull String evaluateOnCommit, @NonNull Repository repo, GitDescribeConfig gitDescribe) {
     // TODO: Why does some tests fail when it gets headCommit from JGitprovider?
     RevCommit headCommit = findEvalCommitObjectId(evaluateOnCommit, repo);
@@ -145,12 +187,27 @@ public class JGitCommon {
     return Pair.of(revCommit, tagName);
   }
 
+  /**
+   * Converts a glob pattern for the short name of a tag to a regular expression for its full name.
+   *
+   * @param pattern the glob pattern, which supports {@code *} and {@code ?}
+   * @return the regular expression
+   */
   protected String createMatchPattern(String pattern) {
     return "^refs/tags/\\Q" +
             pattern.replace("*", "\\E.*\\Q").replace("?", "\\E.\\Q") +
             "\\E$";
   }
 
+  /**
+   * Finds all tagged commits.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param includeLightweightTags whether lightweight tags are considered as well
+   * @param matchPattern regular expression the full name of the tag ({@code refs/tags/...}) has to
+   *     match
+   * @return the ids of the commits with the short names of their tags, newest tag first
+   */
   protected Map<ObjectId, List<String>> findTagObjectIds(@NonNull Repository repo, boolean includeLightweightTags, String matchPattern) {
     Map<ObjectId, List<DatedRevTag>> commitIdsToTags = getCommitIdsToTags(repo, includeLightweightTags, matchPattern);
     Map<ObjectId, List<String>> commitIdsToTagNames = transformRevTagsMapToDateSortedTagNames(commitIdsToTags);
@@ -159,6 +216,14 @@ public class JGitCommon {
     return commitIdsToTagNames;
   }
 
+  /**
+   * Resolves a revision to a commit.
+   *
+   * @param evaluateOnCommit the revision to resolve, e.g. {@code HEAD}
+   * @param repo the {@link Repository} to read from
+   * @return the commit
+   * @throws RuntimeException if the commit could not be read
+   */
   protected RevCommit findEvalCommitObjectId(@NonNull String evaluateOnCommit, @NonNull Repository repo) throws RuntimeException {
     try {
       ObjectId evalCommitId = repo.resolve(evaluateOnCommit);
@@ -175,6 +240,15 @@ public class JGitCommon {
     }
   }
 
+  /**
+   * Finds all tagged commits together with the details of their tags.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param includeLightweightTags whether lightweight tags are considered as well
+   * @param matchPattern regular expression the full name of the tag ({@code refs/tags/...}) has to
+   *     match
+   * @return the ids of the commits with their tags, which is empty if the tags could not be read
+   */
   protected Map<ObjectId, List<DatedRevTag>> getCommitIdsToTags(@NonNull Repository repo, boolean includeLightweightTags, String matchPattern) {
     Map<ObjectId, List<DatedRevTag>> commitIdsToTags = new HashMap<>();
 
@@ -245,6 +319,12 @@ public class JGitCommon {
     return objectId.toString().startsWith("tag ");
   }
 
+  /**
+   * Reduces the tags of every commit to their short names.
+   *
+   * @param commitIdsToTags the ids of the commits with their tags
+   * @return the ids of the commits with the short names of their tags, newest tag first
+   */
   protected HashMap<ObjectId, List<String>> transformRevTagsMapToDateSortedTagNames(Map<ObjectId, List<DatedRevTag>> commitIdsToTags) {
     HashMap<ObjectId, List<String>> commitIdsToTagNames = new HashMap<>();
     for (Map.Entry<ObjectId, List<DatedRevTag>> objectIdListEntry : commitIdsToTags.entrySet()) {
@@ -268,10 +348,24 @@ public class JGitCommon {
   }
 
   // Visible for testing
+  /**
+   * Removes the prefix {@code refs/tags/} from the name of a tag.
+   *
+   * @param tagName the full name of the tag
+   * @return the short name of the tag
+   */
   protected String trimFullTagName(@NonNull String tagName) {
     return tagName.replaceFirst("refs/tags/", "");
   }
 
+  /**
+   * Walks through the history until the first tagged commit is found.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param head the commit to start from
+   * @param tagObjectIdToName the ids of all tagged commits with the names of their tags
+   * @return a list that only contains the tagged commit, or an empty list if none is reachable
+   */
   public List<RevCommit> findCommitsUntilSomeTag(Repository repo, RevCommit head, @NonNull Map<ObjectId, List<String>> tagObjectIdToName) {
     try (RevWalk revWalk = new RevWalk(repo)) {
       revWalk.markStart(head);
@@ -363,6 +457,16 @@ public class JGitCommon {
     }
   }
 
+  /**
+   * Checks if there are uncommitted changes. Untracked files are ignored, like {@code git describe}
+   * does.
+   *
+   * @param repo the {@link Repository} to read from
+   * @param pathFilter the path to check relative to the root of the repository, or {@code null} for
+   *     the entire repository
+   * @return {@code true} if there are uncommitted changes
+   * @throws GitAPIException the status could not be determined
+   */
   public static boolean isRepositoryInDirtyState(Repository repo, String pathFilter) throws GitAPIException {
     try (Git git = Git.wrap(repo)) {
       Status status;

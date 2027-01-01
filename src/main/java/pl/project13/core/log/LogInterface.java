@@ -17,14 +17,41 @@
 
 package pl.project13.core.log;
 
+/** Bridge to the logger of the build tool. */
 public interface LogInterface {
+  /**
+   * Logs details that help to analyze problems.
+   *
+   * @param msg the message
+   */
   void debug(String msg);
 
+  /**
+   * Logs general information.
+   *
+   * @param msg the message
+   */
   void info(String msg);
 
+  /**
+   * Logs a potential problem.
+   *
+   * @param msg the message
+   */
   void warn(String msg);
 
+  /**
+   * Logs an error.
+   *
+   * @param msg the message
+   */
   void error(String msg);
 
+  /**
+   * Logs an error together with its cause.
+   *
+   * @param msg the message
+   * @param t the cause of the error
+   */
   void error(String msg, Throwable t);
 }

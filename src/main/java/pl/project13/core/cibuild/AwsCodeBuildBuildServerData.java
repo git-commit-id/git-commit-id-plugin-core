@@ -24,6 +24,7 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on AWS CodeBuild. */
 public class AwsCodeBuildBuildServerData extends BuildServerDataProvider {
 
   AwsCodeBuildBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class AwsCodeBuildBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on AWS CodeBuild.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the AWS specific environment variable; false otherwise
    * @see <a href="https://docs.aws.amazon.com/codebuild/latest/userguide/build-env-ref-env-vars.html">Environment variables in build environments</a>

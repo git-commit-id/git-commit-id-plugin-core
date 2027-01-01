@@ -36,7 +36,20 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
+/** Reads and writes properties as YAML. */
 public class YmlManager {
+  /** Creates a new instance. Not needed, since all methods are static. */
+  public YmlManager() {
+  }
+
+  /**
+   * Writes the properties as YAML.
+   *
+   * @param outputStream the stream to write to, which gets closed
+   * @param sortedLocalProperties the properties to write
+   * @param sourceCharset the encoding to use
+   * @throws IOException the properties could not be written
+   */
   protected static void dumpYml(OutputStream outputStream, OrderedProperties sortedLocalProperties, Charset sourceCharset) throws IOException {
     try (Writer outputWriter = new OutputStreamWriter(outputStream, sourceCharset)) {
       DumperOptions dumperOptions = new DumperOptions();
@@ -56,6 +69,14 @@ public class YmlManager {
     }
   }
 
+  /**
+   * Reads the properties from a YAML file.
+   *
+   * @param xmlFile the file to read
+   * @param sourceCharset the encoding of the file
+   * @return the properties of the file
+   * @throws CannotReadFileException the file could not be read or has a different format
+   */
   protected static Properties readYmlProperties(@NonNull File xmlFile, Charset sourceCharset) throws CannotReadFileException {
     Properties retVal = new Properties();
 

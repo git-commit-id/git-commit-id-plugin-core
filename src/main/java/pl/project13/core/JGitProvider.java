@@ -45,6 +45,9 @@ import java.util.stream.Collectors;
 
 import org.eclipse.jgit.storage.file.WindowCacheConfig;
 
+/**
+ * Reads the information with JGit, a git implementation in Java. Does not need an installed git.
+ */
 public class JGitProvider extends GitDataProvider {
   private static final Pattern SIGNATURE_HEADER = Pattern.compile(
       "^-----BEGIN (PGP SIGNATURE|PGP MESSAGE|SSH SIGNATURE|SIGNED MESSAGE)-----", Pattern.MULTILINE);
@@ -57,6 +60,13 @@ public class JGitProvider extends GitDataProvider {
   private JGitCommon jGitCommon;
   private boolean fetched;
 
+  /**
+   * Creates a provider for the given repository.
+   *
+   * @param dotGitDirectory the {@code .git} directory of the repository
+   * @param log the logger to use
+   * @return the new provider
+   */
   @NonNull
   public static JGitProvider on(@NonNull File dotGitDirectory, @NonNull LogInterface log) {
     return new JGitProvider(dotGitDirectory, log);
@@ -549,6 +559,11 @@ public class JGitProvider extends GitDataProvider {
 
   // SETTERS FOR TESTS ----------------------------------------------------
 
+  /**
+   * Replaces the repository. Only meant to be used by tests.
+   *
+   * @param git the repository to use
+   */
   public void setRepository(Repository git) {
     this.git = git;
   }

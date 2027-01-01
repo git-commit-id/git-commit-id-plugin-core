@@ -34,7 +34,19 @@ import java.util.*;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
+/**
+ * Entry point of this library, which is shared by the {@code git-commit-id} plugins of the
+ * different build tools.
+ */
 public class GitCommitIdPlugin {
+  /** Creates a new instance. Not needed to run the plugin, since {@link #runPlugin} is static. */
+  public GitCommitIdPlugin() {
+  }
+
+  /**
+   * Provides the configuration of the plugin and receives its results. Needs to be implemented by
+   * every build tool specific plugin.
+   */
   public interface Callback {
 
     /**
@@ -48,18 +60,24 @@ public class GitCommitIdPlugin {
     }
 
     /**
+     * Provides access to the version of the project.
+     *
      * @return Supplier that provides the version of the project that is currently evaluated.
      *         Used to determine {@link GitCommitPropertyConstant#BUILD_VERSION}.
      */
     Supplier<String> supplyProjectVersion();
 
     /**
+     * Provides the logger that is used for all messages of this plugin.
+     *
      * @return Logging Interface
      */
     @NonNull
     LogInterface getLogInterface();
 
     /**
+     * Defines how dates are formatted.
+     *
      * @return The date format to be used for any dates exported by this plugin.
      *         It should be a valid {@link SimpleDateFormat} string.
      */
@@ -227,6 +245,8 @@ public class GitCommitIdPlugin {
     String getEvaluateOnCommit();
 
     /**
+     * Defines where the {@code .git} directory is located.
+     *
      * @return The root directory of the repository we want to check.
      */
     File getDotGitDirectory();
@@ -252,37 +272,62 @@ public class GitCommitIdPlugin {
     void performPropertiesReplacement(Properties properties);
 
     /**
+     * Defines the format of the file that is written when {@link
+     * #shouldGenerateGitPropertiesFile()} is enabled.
+     *
      * @return The output format of the generated properties file.
      */
     CommitIdPropertiesOutputFormat getPropertiesOutputFormat();
 
     /**
+     * Provides the listener that is informed about changed files.
+     *
      * @return The BuildFileChangeListener that will be called when an output file of the plugin has changed
      */
     BuildFileChangeListener getBuildFileChangeListener();
 
     /**
+     * Provides the name of the project, which is only used in log and error messages.
+     *
      * @return The project name
      */
     String getProjectName();
 
     /**
+     * Provides the base directory of the project. Relative output files are resolved against it.
+     *
      * @return The project base dir
      */
     File getProjectBaseDir();
 
     /**
+     * Defines the file that is written when {@link #shouldGenerateGitPropertiesFile()} is enabled.
+     *
      * @return The optional properties file where properties should be dumped into
      */
     File getGenerateGitPropertiesFile();
 
     /**
+     * Defines the encoding of the generated file. Files in the format {@link
+     * CommitIdPropertiesOutputFormat#PROPERTIES} are always written as UTF-8.
+     *
      * @return The Charset in which format the properties should be dumped (e.g. 'UTF-8')
      */
     Charset getPropertiesSourceCharset();
 
+    /**
+     * Controls whether special characters are written as unicode escape sequences. Only has an
+     * effect for the format {@link CommitIdPropertiesOutputFormat#PROPERTIES}.
+     *
+     * @return {@code true} if non-ASCII characters should be escaped
+     */
     boolean shouldPropertiesEscapeUnicode();
 
+    /**
+     * Controls whether the execution fails when no {@code .git} directory can be found.
+     *
+     * @return {@code true} to fail, {@code false} to continue without the git properties
+     */
     boolean shouldFailOnNoGitDirectory();
 
     /**
@@ -290,14 +335,30 @@ public class GitCommitIdPlugin {
      * paths within the current project's base directory.
      *
      * <p>This is useful for multi-module projects stored in a single git repository where you want
-     + properties like {@code git.commit.id.*} and {@code git.total.commit.count} to be based on the
-     + latest commit that touched this module, not the whole repository.
+     * properties like {@code git.commit.id.*} and {@code git.total.commit.count} to be based on the
+     * latest commit that touched this module, not the whole repository.
+     *
+     * @return {@code true} if only commits that affect the project's base directory should be considered
      */
     boolean isPerModuleVersions();
   }
 
+  /**
+   * Characters that are allowed in {@link Callback#getEvaluateOnCommit()}. The value becomes part
+   * of a command line when the native git executable is used, hence anything suspicious is
+   * rejected.
+   */
   protected static final Pattern allowedCharactersForEvaluateOnCommit = Pattern.compile("[a-zA-Z0-9\\_\\-\\^\\/\\.]+");
 
+  /**
+   * Runs the plugin: collects the git and build properties, filters and publishes them, and
+   * generates the properties file if {@link Callback#shouldGenerateGitPropertiesFile()} is enabled.
+   *
+   * @param cb the configuration of the plugin
+   * @param contextProperties the properties to add the results to, or {@code null} to start with an
+   *     empty set. Properties that already exist are kept and not determined again.
+   * @throws GitCommitIdExecutionException the properties could not be determined or written
+   */
   public static void runPlugin(@NonNull Callback cb, @Nullable Properties contextProperties) throws GitCommitIdExecutionException {
     PropertiesFilterer propertiesFilterer = new PropertiesFilterer(cb.getLogInterface());
 
@@ -335,6 +396,13 @@ public class GitCommitIdPlugin {
     cb.performPublishToAllSystemEnvironments(properties);
   }
 
+  /**
+   * Adds all properties that describe the build, e.g. the build time, host and version.
+   *
+   * @param cb the configuration of the plugin
+   * @param properties the properties to add the results to
+   * @throws GitCommitIdExecutionException the configured output timestamp is invalid
+   */
   protected static void loadBuildData(@NonNull Callback cb, @NonNull Properties properties) throws GitCommitIdExecutionException {
     Map<String, Supplier<String>> additionalProperties = Collections.singletonMap(
             GitCommitPropertyConstant.BUILD_VERSION, cb.supplyProjectVersion());
@@ -350,6 +418,15 @@ public class GitCommitIdPlugin {
     buildServerDataProvider.loadBuildData(properties, cb.getReproducibleBuildOutputTimestamp());
   }
 
+  /**
+   * Adds all properties that describe the state of the git repository. Nothing is added if there is
+   * no git directory, unless {@link Callback#shouldFailOnNoGitDirectory()} is enabled.
+   *
+   * @param cb the configuration of the plugin
+   * @param properties the properties to add the results to
+   * @throws GitCommitIdExecutionException the configuration is invalid or the repository could not
+   *     be read
+   */
   protected static void loadGitData(@NonNull Callback cb, @NonNull Properties properties) throws GitCommitIdExecutionException {
     String evaluateOnCommit = cb.getEvaluateOnCommit();
     if ((evaluateOnCommit == null) || !allowedCharactersForEvaluateOnCommit.matcher(evaluateOnCommit).matches()) {

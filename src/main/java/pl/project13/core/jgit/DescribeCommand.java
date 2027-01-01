@@ -89,6 +89,18 @@ public class DescribeCommand extends GitCommand<DescribeResult> {
     return new DescribeCommand(evaluateOnCommit, repo, log, null);
   }
 
+  /**
+   * Creates a new describe command which interacts with a single repository and optionally only
+   * considers a part of it.
+   *
+   * @param evaluateOnCommit the commit that should be used as reference to generate the properties
+   *     from
+   * @param repo the {@link Repository} this command should interact with
+   * @param log logger bridge to direct logs to
+   * @param pathFilter the path the command is limited to, relative to the root of the repository,
+   *     or {@code null} for the entire repository
+   * @return itself with the options set as specified by the arguments to allow fluent configuration
+   */
   @NonNull
   public static DescribeCommand on(String evaluateOnCommit, Repository repo, LogInterface log, String pathFilter) {
     return new DescribeCommand(evaluateOnCommit, repo, log, pathFilter);

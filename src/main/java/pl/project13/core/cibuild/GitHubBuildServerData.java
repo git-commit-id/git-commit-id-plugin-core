@@ -24,12 +24,15 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on GitHub Actions. */
 public class GitHubBuildServerData extends BuildServerDataProvider {
   GitHubBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
     super(log, env);
   }
 
   /**
+   * Checks if the build runs on GitHub Actions.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Github specific environment variable; false otherwise
    * @see <a href="https://help.github.com/en/actions/automating-your-workflow-with-github-actions/using-environment-variables">GitHubActionsUsingEnvironmentVariables</a>

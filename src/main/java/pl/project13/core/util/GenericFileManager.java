@@ -35,7 +35,20 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Properties;
 
+/** Reads and writes files with properties in any {@link CommitIdPropertiesOutputFormat}. */
 public class GenericFileManager {
+  /** Creates a new instance. Not needed, since all methods are static. */
+  public GenericFileManager() {
+  }
+
+  /**
+   * Reads the properties from an UTF-8 encoded file.
+   *
+   * @param propertiesOutputFormat the format of the file
+   * @param gitPropsFile the file to read
+   * @return the properties of the file
+   * @throws GitCommitIdExecutionException the file could not be read
+   */
   public static Properties readPropertiesAsUtf8(
       @NonNull CommitIdPropertiesOutputFormat propertiesOutputFormat,
       @NonNull File gitPropsFile
@@ -47,6 +60,16 @@ public class GenericFileManager {
     );
   }
 
+  /**
+   * Reads the properties from a file without logging anything.
+   *
+   * @param propertiesOutputFormat the format of the file
+   * @param gitPropsFile the file to read
+   * @param sourceCharset the encoding of the file. It is ignored for the format {@link
+   *     CommitIdPropertiesOutputFormat#PROPERTIES}, which always uses UTF-8.
+   * @return the properties of the file
+   * @throws GitCommitIdExecutionException the file could not be read
+   */
   public static Properties readProperties(
       @NonNull CommitIdPropertiesOutputFormat propertiesOutputFormat,
       @NonNull File gitPropsFile,
@@ -61,6 +84,18 @@ public class GenericFileManager {
     );
   }
 
+  /**
+   * Reads the properties from a file.
+   *
+   * @param log the logger to use, or {@code null} to not log anything
+   * @param propertiesOutputFormat the format of the file
+   * @param gitPropsFile the file to read
+   * @param sourceCharset the encoding of the file. It is ignored for the format {@link
+   *     CommitIdPropertiesOutputFormat#PROPERTIES}, which always uses UTF-8.
+   * @param projectName the name of the project for the messages, may be {@code null}
+   * @return the properties of the file
+   * @throws GitCommitIdExecutionException the file could not be read
+   */
   @NonNull
   public static Properties readProperties(
       @Nullable LogInterface log,
@@ -100,6 +135,21 @@ public class GenericFileManager {
     return persistedProperties;
   }
 
+  /**
+   * Writes the properties to a file, sorted by key except for the format {@link
+   * CommitIdPropertiesOutputFormat#YML}. Missing parent directories are created.
+   *
+   * @param log the logger to use, or {@code null} to not log anything
+   * @param propertiesOutputFormat the format of the file
+   * @param gitPropsFile the file to write
+   * @param sourceCharset the encoding of the file. It is ignored for the format {@link
+   *     CommitIdPropertiesOutputFormat#PROPERTIES}, which always uses UTF-8.
+   * @param escapeUnicode whether non-ASCII characters are escaped, which is only supported for the
+   *     format {@link CommitIdPropertiesOutputFormat#PROPERTIES}
+   * @param projectName the name of the project for the messages, may be {@code null}
+   * @param propertiesToDump the properties to write
+   * @throws GitCommitIdExecutionException the file could not be written
+   */
   public static void dumpProperties(
       @Nullable LogInterface log,
       @NonNull CommitIdPropertiesOutputFormat propertiesOutputFormat,

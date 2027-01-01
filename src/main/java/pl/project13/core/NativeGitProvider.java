@@ -33,6 +33,10 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Reads the information with the native git executable. The environment variable {@code GIT_PATH}
+ * can be used to specify its location.
+ */
 public class NativeGitProvider extends GitDataProvider {
 
   private transient ProcessRunner runner;
@@ -50,6 +54,14 @@ public class NativeGitProvider extends GitDataProvider {
 
   final File canonical;
 
+  /**
+   * Creates a provider for the given repository.
+   *
+   * @param dotGitDirectory the directory in which the git commands are executed
+   * @param nativeGitTimeoutInMs the time in milliseconds after which a git command is aborted
+   * @param log the logger to use
+   * @return the new provider
+   */
   @NonNull
   public static NativeGitProvider on(@NonNull File dotGitDirectory, long nativeGitTimeoutInMs, @NonNull LogInterface log) {
     return new NativeGitProvider(dotGitDirectory, nativeGitTimeoutInMs, log);
@@ -578,6 +590,7 @@ public class NativeGitProvider extends GitDataProvider {
     return runner;
   }
 
+  /** Executes the commands of the {@link NativeGitProvider}. */
   public interface ProcessRunner {
     /** Run a command and return the entire output as a String - naive, we know.
      *
@@ -602,14 +615,29 @@ public class NativeGitProvider extends GitDataProvider {
     boolean runEmpty(File directory, long nativeGitTimeoutInMs, String command) throws IOException, GitCommitIdExecutionException;
   }
 
+  /** Indicates that a git command exited with a status other than {@code 0}. */
   public static class NativeCommandException extends GitCommitIdExecutionException {
     private static final long serialVersionUID = 3511033422542257748L;
+    /** The exit status of the command. */
     private final int exitCode;
+    /** The command that was executed. */
     private final String command;
+    /** The directory in which the command was executed. */
     private final File directory;
+    /** The standard output of the command. */
     private final String stdout;
+    /** The error output of the command. */
     private final String stderr;
 
+    /**
+     * Creates an exception for a failed command.
+     *
+     * @param exitCode the exit status of the command
+     * @param command the command that was executed
+     * @param directory the directory in which the command was executed
+     * @param stdout the standard output of the command
+     * @param stderr the error output of the command
+     */
     public NativeCommandException(
             int exitCode,
             String command,
@@ -623,22 +651,47 @@ public class NativeGitProvider extends GitDataProvider {
       this.stderr = stderr;
     }
 
+    /**
+     * Provides the exit status of the command.
+     *
+     * @return the exit status
+     */
     public int getExitCode() {
       return exitCode;
     }
 
+    /**
+     * Provides the command that was executed.
+     *
+     * @return the command including its arguments
+     */
     public String getCommand() {
       return command;
     }
 
+    /**
+     * Provides the directory in which the command was executed.
+     *
+     * @return the working directory of the command
+     */
     public File getDirectory() {
       return directory;
     }
 
+    /**
+     * Provides the standard output of the command.
+     *
+     * @return the output, which is empty if it was not recorded
+     */
     public String getStdout() {
       return stdout;
     }
 
+    /**
+     * Provides the error output of the command.
+     *
+     * @return the error output
+     */
     public String getStderr() {
       return stderr;
     }
@@ -649,7 +702,12 @@ public class NativeGitProvider extends GitDataProvider {
     }
   }
 
+  /** Executes the commands as a {@link Process}. */
   protected static class JavaProcessRunner implements ProcessRunner {
+    /** Creates a new runner. */
+    protected JavaProcessRunner() {
+    }
+
     @Override
     public String run(File directory, long nativeGitTimeoutInMs, String command) throws IOException, GitCommitIdExecutionException {
       String output = "";
@@ -814,6 +872,12 @@ public class NativeGitProvider extends GitDataProvider {
   }
 
   // Visible for testing
+  /**
+   * Sets the commit to evaluate. Only meant to be used by tests.
+   *
+   * @param evaluateOnCommit the commit that should be used as reference to generate the properties
+   *     from
+   */
   public void setEvaluateOnCommit(String evaluateOnCommit) {
     this.evaluateOnCommit = evaluateOnCommit;
   }

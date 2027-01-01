@@ -23,6 +23,7 @@ import pl.project13.core.log.LogInterface;
 
 import java.util.*;
 
+/** Provides the build number and the branch for builds that run on Bamboo. */
 public class BambooBuildServerData extends BuildServerDataProvider {
 
   BambooBuildServerData(LogInterface log, @NonNull Map<String, String> env) {
@@ -30,6 +31,8 @@ public class BambooBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on Bamboo.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Bamboo specific environment variable; false otherwise
    * @see <a href="https://confluence.atlassian.com/bamboo/bamboo-variables-289277087.html#Bamboovariables-Build-specificvariables">Bamboo Variables</a>

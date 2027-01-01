@@ -72,6 +72,8 @@ public class AheadBehind {
   }
 
   /**
+   * Returns how far the local repository is "ahead", or {@code NO_REMOTE} if there is no remote.
+   *
    * @return Number of commits the local repository is "ahead" in relation to it's remote.
    */
   public String ahead() {
@@ -79,6 +81,8 @@ public class AheadBehind {
   }
 
   /**
+   * Returns how far the local repository is "behind", or {@code NO_REMOTE} if there is no remote.
+   *
    * @return Number of commits the local repository is "behind" in relation to it's remote.
    */
   public String behind() {

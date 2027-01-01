@@ -24,6 +24,7 @@ import pl.project13.core.log.LogInterface;
 import java.util.Map;
 import java.util.Properties;
 
+/** Provides the build number and the branch for builds that run on Hudson or Jenkins. */
 public class HudsonJenkinsBuildServerData extends BuildServerDataProvider {
 
   HudsonJenkinsBuildServerData(@NonNull LogInterface log, @NonNull Map<String, String> env) {
@@ -31,6 +32,8 @@ public class HudsonJenkinsBuildServerData extends BuildServerDataProvider {
   }
 
   /**
+   * Checks if the build runs on Hudson or Jenkins.
+   *
    * @param env The current system environment variables, obtained via System.getenv().
    * @return true, if the system environment variables contain the Hudson/Jenkins specific environment variable; false otherwise
    * @see <a href="https://wiki.jenkins-ci.org/display/JENKINS/Building+a+software+project#Buildingasoftwareproject-JenkinsSetEnvironmentVariables">JenkinsSetEnvironmentVariables</a>
