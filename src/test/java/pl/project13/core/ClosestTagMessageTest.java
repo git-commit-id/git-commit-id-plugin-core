@@ -34,6 +34,7 @@ import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -44,6 +45,7 @@ import pl.project13.core.git.GitDescribeConfig;
  * Covers {@code git.closest.tag.message.full} and {@code git.closest.tag.message.short}, see
  * https://github.com/git-commit-id/git-commit-id-plugin-core/issues/109.
  */
+@ExtendWith(JGitFileStoreExtension.class)
 public class ClosestTagMessageTest {
   private static final PersonIdent IDENT = new PersonIdent("Test", "test@example.com");
 

@@ -35,6 +35,7 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -45,6 +46,7 @@ import pl.project13.core.log.LogInterface;
  * Covers {@code git.commit.pushed}, see
  * https://github.com/git-commit-id/git-commit-id-plugin-core/issues/20.
  */
+@ExtendWith(JGitFileStoreExtension.class)
 public class CommitPushedTest {
   @TempDir
   public Path folder;

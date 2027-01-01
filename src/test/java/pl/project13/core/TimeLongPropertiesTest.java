@@ -36,6 +36,7 @@ import java.util.Properties;
 import org.apache.commons.io.FileUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -47,6 +48,7 @@ import pl.project13.core.util.GenericFileManager;
  * Covers the {@code git.*.timeLong} properties, see
  * https://github.com/git-commit-id/git-commit-id-plugin-core/issues/60.
  */
+@ExtendWith(JGitFileStoreExtension.class)
 public class TimeLongPropertiesTest {
   private static final Date BUILD_DATE = new Date(1697817924644L);
   private static final String COMMITTER_TIME =
