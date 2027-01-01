@@ -65,6 +65,13 @@ public class PropertiesFileGenerator {
         propertiesCopy.setProperty(buildTimeProperty, "");
         persistedProperties.setProperty(buildTimeProperty, "");
 
+        // only ignore a different value, the file needs an update when the property was added (e.g. by a plugin update) or removed
+        final String buildTimeLongProperty = prefixDot + GitCommitPropertyConstant.BUILD_TIME_LONG;
+        if (propertiesCopy.containsKey(buildTimeLongProperty) && persistedProperties.containsKey(buildTimeLongProperty)) {
+          propertiesCopy.setProperty(buildTimeLongProperty, "");
+          persistedProperties.setProperty(buildTimeLongProperty, "");
+        }
+
         shouldGenerate = !propertiesCopy.equals(persistedProperties);
       } catch (GitCommitIdExecutionException e) {
         log.info(e.getMessage());

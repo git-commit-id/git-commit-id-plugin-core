@@ -26,7 +26,6 @@ import pl.project13.core.log.LogInterface;
 
 
 import java.io.*;
-import java.text.SimpleDateFormat;
 import java.util.Optional;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,6 +38,11 @@ public class NativeGitProvider extends GitDataProvider {
   private transient ProcessRunner runner;
 
   private boolean fetched;
+
+  // every time is exposed by multiple properties, but should only run git once
+  private SupplierEx<Long> commitTimeSupplier;
+
+  private SupplierEx<Long> commitAuthorTimeSupplier;
 
   final File dotGitDirectory;
 
@@ -55,6 +59,7 @@ public class NativeGitProvider extends GitDataProvider {
     super(log);
     this.dotGitDirectory = dotGitDirectory;
     this.nativeGitTimeoutInMs = nativeGitTimeoutInMs;
+    resetCommitTimes();
     try {
       this.canonical = dotGitDirectory.getCanonicalFile();
     } catch (IOException ex) {
@@ -64,7 +69,8 @@ public class NativeGitProvider extends GitDataProvider {
 
   @Override
   public void init() throws GitCommitIdExecutionException {
-    // noop ...
+    // the times depend on the commit that is evaluated
+    resetCommitTimes();
   }
 
   @Override
@@ -328,32 +334,45 @@ public class NativeGitProvider extends GitDataProvider {
 
   @Override
   public String getCommitTime() throws GitCommitIdExecutionException {
-    String pathSpec = pathFilter != null ? " -- " + pathFilter : "";
-    String value = runQuietGitCommand(
-            canonical, nativeGitTimeoutInMs,
-            "log -1 --pretty=format:%ct --no-show-signature " + evaluateOnCommit + pathSpec);
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(Long.parseLong(value) * 1000L);
+    return getSimpleDateFormatWithTimeZone().format(getCommitTimeLong());
+  }
+
+  @Override
+  public long getCommitTimeLong() throws GitCommitIdExecutionException {
+    return commitTimeSupplier.get();
   }
 
   @Override
   public String getCommitAuthorTime() throws GitCommitIdExecutionException {
-    String pathSpec = pathFilter != null ? " -- " + pathFilter : "";
-    String value = runQuietGitCommand(
-            canonical, nativeGitTimeoutInMs,
-            "log -1 --pretty=format:%at --no-show-signature " + evaluateOnCommit + pathSpec);
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(Long.parseLong(value) * 1000L);
+    return getSimpleDateFormatWithTimeZone().format(getCommitAuthorTimeLong());
+  }
+
+  @Override
+  public long getCommitAuthorTimeLong() throws GitCommitIdExecutionException {
+    return commitAuthorTimeSupplier.get();
   }
 
   @Override
   public String getCommitCommitterTime() throws GitCommitIdExecutionException {
+    return getSimpleDateFormatWithTimeZone().format(getCommitCommitterTimeLong());
+  }
+
+  @Override
+  public long getCommitCommitterTimeLong() throws GitCommitIdExecutionException {
+    return getCommitTimeLong();
+  }
+
+  private void resetCommitTimes() {
+    commitTimeSupplier = memoize(() -> readTimeInMs("%ct"));
+    commitAuthorTimeSupplier = memoize(() -> readTimeInMs("%at"));
+  }
+
+  private long readTimeInMs(String format) throws GitCommitIdExecutionException {
     String pathSpec = pathFilter != null ? " -- " + pathFilter : "";
     String value = runQuietGitCommand(
             canonical, nativeGitTimeoutInMs,
-            "log -1 --pretty=format:%ct --no-show-signature " + evaluateOnCommit + pathSpec);
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(Long.parseLong(value) * 1000L);
+            "log -1 --pretty=format:" + format + " --no-show-signature " + evaluateOnCommit + pathSpec);
+    return Long.parseLong(value) * 1000L; // git is "by sec" and java is "by ms"
   }
 
   @Override
@@ -545,6 +564,11 @@ public class NativeGitProvider extends GitDataProvider {
     } catch (IOException e) {
       throw new GitCommitIdExecutionException(e);
     }
+  }
+
+  /** Allows tests to replace the execution of the native git executable. */
+  void setRunner(@NonNull ProcessRunner runner) {
+    this.runner = runner;
   }
 
   private ProcessRunner getRunner() {

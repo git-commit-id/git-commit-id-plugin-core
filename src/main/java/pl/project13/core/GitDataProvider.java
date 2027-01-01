@@ -326,6 +326,12 @@ public abstract class GitDataProvider implements GitProvider {
       maybePut(properties, GitCommitPropertyConstant.COMMIT_AUTHOR_TIME, this::getCommitAuthorTime);
       // commit.committer.time
       maybePut(properties, GitCommitPropertyConstant.COMMIT_COMMITTER_TIME, this::getCommitCommitterTime);
+      // git.commit.timeLong
+      maybePut(properties, GitCommitPropertyConstant.COMMIT_TIME_LONG, () -> Long.toString(getCommitTimeLong()));
+      // git.commit.author.timeLong
+      maybePut(properties, GitCommitPropertyConstant.COMMIT_AUTHOR_TIME_LONG, () -> Long.toString(getCommitAuthorTimeLong()));
+      // git.commit.committer.timeLong
+      maybePut(properties, GitCommitPropertyConstant.COMMIT_COMMITTER_TIME_LONG, () -> Long.toString(getCommitCommitterTimeLong()));
       // git remote.origin.url
       maybePut(properties, GitCommitPropertyConstant.REMOTE_ORIGIN_URL, this::getRemoteOriginUrl);
 

@@ -38,7 +38,6 @@ import pl.project13.core.log.LogInterface;
 
 import java.io.File;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -278,24 +277,32 @@ public class JGitProvider extends GitDataProvider {
 
   @Override
   public String getCommitTime() throws GitCommitIdExecutionException {
-    long timeSinceEpoch = evalCommit.getCommitTime();
-    Date commitDate = new Date(timeSinceEpoch * 1000); // git is "by sec" and java is "by ms"
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(commitDate);
+    return getSimpleDateFormatWithTimeZone().format(getCommitTimeLong());
+  }
+
+  @Override
+  public long getCommitTimeLong() throws GitCommitIdExecutionException {
+    return evalCommit.getCommitTime() * 1000L; // git is "by sec" and java is "by ms"
   }
 
   @Override
   public String getCommitAuthorTime() throws GitCommitIdExecutionException {
-    Date commitAuthorDate = evalCommit.getAuthorIdent().getWhen();
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(commitAuthorDate);
+    return getSimpleDateFormatWithTimeZone().format(getCommitAuthorTimeLong());
+  }
+
+  @Override
+  public long getCommitAuthorTimeLong() throws GitCommitIdExecutionException {
+    return evalCommit.getAuthorIdent().getWhen().getTime();
   }
 
   @Override
   public String getCommitCommitterTime() throws GitCommitIdExecutionException {
-    Date commitCommitterDate = evalCommit.getCommitterIdent().getWhen();
-    SimpleDateFormat smf = getSimpleDateFormatWithTimeZone();
-    return smf.format(commitCommitterDate);
+    return getSimpleDateFormatWithTimeZone().format(getCommitCommitterTimeLong());
+  }
+
+  @Override
+  public long getCommitCommitterTimeLong() throws GitCommitIdExecutionException {
+    return evalCommit.getCommitterIdent().getWhen().getTime();
   }
 
   @Override
