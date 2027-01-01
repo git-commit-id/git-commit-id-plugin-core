@@ -23,13 +23,12 @@ import jakarta.json.JsonReader;
 import org.apache.commons.io.FileUtils;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.ResetCommand;
-import org.eclipse.jgit.util.FS;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -50,6 +49,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@ExtendWith(JGitFileStoreExtension.class)
 public class GitCommitIdPluginIntegrationTest {
   public static Stream<Arguments> useNativeGit() {
     return Stream.of(
@@ -59,28 +59,6 @@ public class GitCommitIdPluginIntegrationTest {
   }
 
   private Path sandbox;
-
-  /**
-   * {@link JGitProvider} enables {@code FS.FileStoreAttributes.setBackground(true)}: the first time
-   * JGit sees a file store it measures the timestamp resolution by writing {@code .probe-*} files
-   * into the repository directory, and if that takes longer than 100ms the measurement continues
-   * in a background thread. On a fresh machine (e.g. CI without a cached
-   * {@code ~/.config/jgit/config}) those probe files may still be written into the sandbox while
-   * {@link #tearDown()} deletes it, which randomly fails with {@code DirectoryNotEmptyException}.
-   *
-   * <p>Measure the file store of the temp directory once, synchronously, before any test runs, so
-   * JGit only uses the cached result afterwards.
-   */
-  @BeforeAll
-  public static void measureFileStoreAttributesOfTempDirectory() throws IOException {
-    Path probeDir = Files.createTempDirectory("sandbox.git-commit-id-core-probe");
-    try {
-      FS.FileStoreAttributes.setBackground(false);
-      FS.FileStoreAttributes.get(probeDir);
-    } finally {
-      FileUtils.deleteDirectory(probeDir.toFile());
-    }
-  }
 
   @BeforeEach
   public void setUp() throws Exception {

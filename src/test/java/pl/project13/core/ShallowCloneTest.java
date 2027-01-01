@@ -33,6 +33,7 @@ import java.util.stream.Stream;
 import org.apache.commons.io.FileUtils;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -44,6 +45,7 @@ import pl.project13.core.log.LogInterface;
  * closest tag or count the commits in there, see
  * https://github.com/git-commit-id/git-commit-id-plugin-core/issues/239.
  */
+@ExtendWith(JGitFileStoreExtension.class)
 public class ShallowCloneTest {
   @TempDir
   public Path folder;

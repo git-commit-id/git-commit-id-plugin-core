@@ -31,6 +31,7 @@ import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.RefUpdate;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.eclipse.jgit.transport.RefSpec;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -41,6 +42,7 @@ import pl.project13.core.log.LogInterface;
  * Covers the properties `git.local.branch.ahead` and `git.local.branch.behind`, which compare a
  * local branch with its upstream branch.
  */
+@ExtendWith(JGitFileStoreExtension.class)
 public class AheadBehindTest {
   private static final String BRANCH = "feature";
 

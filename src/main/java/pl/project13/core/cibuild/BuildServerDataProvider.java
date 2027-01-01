@@ -140,8 +140,9 @@ public abstract class BuildServerDataProvider {
   public abstract String getBuildBranch();
 
   private void loadBuildVersionAndTimeData(@NonNull Properties properties, @Nullable Date reproducibleBuildOutputTimestamp) {
+    // determined only once, so that all build time properties represent the same point in time
+    Date buildDate = (reproducibleBuildOutputTimestamp == null) ? new Date() : reproducibleBuildOutputTimestamp;
     Supplier<String> buildTimeSupplier = () -> {
-      Date buildDate = (reproducibleBuildOutputTimestamp == null) ? new Date() : reproducibleBuildOutputTimestamp;
       SimpleDateFormat smf = new SimpleDateFormat(dateFormat);
       if (dateFormatTimeZone != null) {
         smf.setTimeZone(TimeZone.getTimeZone(dateFormatTimeZone));
@@ -149,6 +150,7 @@ public abstract class BuildServerDataProvider {
       return smf.format(buildDate);
     };
     maybePut(properties, GitCommitPropertyConstant.BUILD_TIME, buildTimeSupplier);
+    maybePut(properties, GitCommitPropertyConstant.BUILD_TIME_LONG, () -> Long.toString(buildDate.getTime()));
 
     if (additionalProperties != null) {
       for (Map.Entry<String, Supplier<String>> e : additionalProperties.entrySet()) {

@@ -138,6 +138,11 @@ public class GitCommitPropertyConstant {
    */
   public static final String BUILD_TIME = "build.time";
   /**
+   * Represents the same point in time as {@link #BUILD_TIME}, as the number of milliseconds since the
+   * Unix epoch (1970-01-01T00:00:00Z). It is independent of the configured date format and time zone.
+   */
+  public static final String BUILD_TIME_LONG = "build.timeLong";
+  /**
    * Represents the project version of the current project.
    */
   public static final String BUILD_VERSION = "build.version";
@@ -210,13 +215,31 @@ public class GitCommitPropertyConstant {
    */
   public static final String COMMIT_TIME = "commit.time";
   /**
+   * Represents the same point in time as {@link #COMMIT_TIME}, as the number of milliseconds since the
+   * Unix epoch (1970-01-01T00:00:00Z). It is independent of the configured date format and time zone.
+   * Git only stores seconds, thus the value always is a multiple of 1000.
+   */
+  public static final String COMMIT_TIME_LONG = "commit.timeLong";
+  /**
    * Represents the (formatted) time stamp when the commit has been originally performed.
    */
   public static final String COMMIT_AUTHOR_TIME = "commit.author.time";
   /**
+   * Represents the same point in time as {@link #COMMIT_AUTHOR_TIME}, as the number of milliseconds since the
+   * Unix epoch (1970-01-01T00:00:00Z). It is independent of the configured date format and time zone.
+   * Git only stores seconds, thus the value always is a multiple of 1000.
+   */
+  public static final String COMMIT_AUTHOR_TIME_LONG = "commit.author.timeLong";
+  /**
    * Represents the (formatted) time stamp when the commit has been performed.
    */
   public static final String COMMIT_COMMITTER_TIME = "commit.committer.time";
+  /**
+   * Represents the same point in time as {@link #COMMIT_COMMITTER_TIME}, as the number of milliseconds since the
+   * Unix epoch (1970-01-01T00:00:00Z). It is independent of the configured date format and time zone.
+   * Git only stores seconds, thus the value always is a multiple of 1000.
+   */
+  public static final String COMMIT_COMMITTER_TIME_LONG = "commit.committer.timeLong";
   /**
    * Represents the URL of the remote repository for the current git project.
    */

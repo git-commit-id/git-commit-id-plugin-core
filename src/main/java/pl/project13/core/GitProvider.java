@@ -44,13 +44,31 @@ public interface GitProvider {
 
   String getCommitAuthorTime() throws GitCommitIdExecutionException;
 
+  /**
+   * @return the same point in time as {@link #getCommitAuthorTime()}, in milliseconds since the epoch
+   * @throws GitCommitIdExecutionException the time could not be determined
+   */
+  long getCommitAuthorTimeLong() throws GitCommitIdExecutionException;
+
   String getCommitCommitterTime() throws GitCommitIdExecutionException;
+
+  /**
+   * @return the same point in time as {@link #getCommitCommitterTime()}, in milliseconds since the epoch
+   * @throws GitCommitIdExecutionException the time could not be determined
+   */
+  long getCommitCommitterTimeLong() throws GitCommitIdExecutionException;
 
   String getCommitMessageFull() throws GitCommitIdExecutionException;
 
   String getCommitMessageShort() throws GitCommitIdExecutionException;
 
   String getCommitTime() throws GitCommitIdExecutionException;
+
+  /**
+   * @return the same point in time as {@link #getCommitTime()}, in milliseconds since the epoch
+   * @throws GitCommitIdExecutionException the time could not be determined
+   */
+  long getCommitTimeLong() throws GitCommitIdExecutionException;
 
   String getRemoteOriginUrl() throws GitCommitIdExecutionException;
 
